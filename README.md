@@ -20,35 +20,115 @@ Built for CSE470 (Software Engineering), Section 5. The full requirements are in
 
 ## Setup
 
-You need PHP 8.3+, Composer, Node.js and XAMPP with its MySQL (MariaDB) server running. The whole team uses XAMPP so everyone has the same database server.
+### 1. Install the tools (once)
 
-1. Install dependencies:
+| Tool | Check it works with |
+|---|---|
+| [Git](https://git-scm.com/) | `git --version` |
+| PHP 8.3 or newer | `php -v` |
+| [Composer](https://getcomposer.org/) | `composer -V` |
+| [Node.js](https://nodejs.org/) (LTS) | `node -v` |
+| [XAMPP](https://www.apachefriends.org/) | Start **MySQL** in the XAMPP Control Panel |
 
-   ```bash
-   composer install
-   npm install
-   ```
+The whole team uses XAMPP's MySQL (MariaDB 10.4) so everyone has the same database server. XAMPP's own PHP can be older than 8.3. If `php -v` shows 8.2 or lower, install PHP 8.3+ separately and make sure your terminal uses it; you only need XAMPP for MySQL.
 
-2. Copy the environment file and generate the app key:
+### 2. Get the code
 
-   ```bash
-   cp .env.example .env
-   php artisan key:generate
-   ```
+Ask Oishorjo to add you as a collaborator on GitHub, then:
 
-3. Create an empty database called `pasheachi`. `.env.example` connects as `root` with no password; change `DB_USERNAME` and `DB_PASSWORD` in `.env` if yours differ. Then run the migrations:
+```bash
+git clone https://github.com/oishorjooakkhorr-cyber/pasheachi.git
+cd pasheachi
+```
 
-   ```bash
-   php artisan migrate
-   ```
+### 3. Install the libraries
 
-4. Start the asset build and the server, each in its own terminal:
+This creates `vendor/` and `node_modules/`, which are not on GitHub.
 
-   ```bash
-   npm run dev
-   php artisan serve
-   ```
+```bash
+composer install
+npm install
+```
 
-5. Open http://localhost:8000.
+### 4. Create your settings file
 
-Run the tests with `php artisan test`.
+`.env` holds your private settings and is not on GitHub. Copy the template and generate the app key:
+
+```bash
+cp .env.example .env
+php artisan key:generate
+```
+
+In Windows Command Prompt, use `copy .env.example .env` instead of `cp`.
+
+`.env.example` connects to MySQL as `root` with no password, which is XAMPP's default. If your MySQL has a password, set `DB_PASSWORD` in `.env`.
+
+### 5. Create the database
+
+With MySQL running in XAMPP, open http://localhost/phpmyadmin, click **New**, name the database `pasheachi` and click **Create**. Leave it empty.
+
+### 6. Build the tables and add the demo data
+
+```bash
+php artisan migrate --seed
+```
+
+This creates all the tables and fills in the errand categories, currency rates and the demo accounts below.
+
+### 7. Start the app
+
+Run each command in its own terminal and keep both open:
+
+```bash
+npm run dev
+```
+
+```bash
+php artisan serve
+```
+
+Open http://localhost:8000.
+
+### 8. Log in with a demo account
+
+Every demo password is `password`.
+
+| Role | Email |
+|---|---|
+| Admin | `admin@pasheachi.test` |
+| Client | `client@pasheachi.test` |
+| Runner (Dhaka) | `runner.dhaka@pasheachi.test` |
+| Runner (Sylhet) | `runner.sylhet@pasheachi.test` |
+| Runner (Chattogram) | `runner.chattogram@pasheachi.test` |
+| Runner waiting for approval | `runner.pending@pasheachi.test` |
+
+New sign-ups through the register page are always clients.
+
+## After pulling new work
+
+```bash
+git pull
+composer install
+npm install
+php artisan migrate:fresh --seed
+```
+
+`migrate:fresh --seed` wipes your local database and rebuilds it with fresh demo data, so any accounts you registered yourself are deleted.
+
+## Tests
+
+```bash
+php artisan test
+```
+
+The tests use their own in-memory SQLite database, so they never touch your `pasheachi` data.
+
+## Common problems
+
+| Error | Fix |
+|---|---|
+| `Vite manifest not found` | `npm run dev` isn't running. Start it. |
+| `SQLSTATE[HY000] [2002]` or "Connection refused" | MySQL isn't started in XAMPP. |
+| `Unknown database 'pasheachi'` | Create the database (step 5). |
+| `Access denied for user 'root'` | Your MySQL password doesn't match `DB_PASSWORD` in `.env`. |
+| `Your PHP version does not satisfy…` during `composer install` | Your PHP is older than 8.3 (see step 1). |
