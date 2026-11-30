@@ -38,3 +38,14 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 });
 
 require __DIR__.'/auth.php';
+
+
+// F11: runner sign-up (guests only) and the "waiting for approval" page
+Route::middleware('guest')->prefix('runner')->name('runner.')->group(function () {
+    Route::get('/register', [\App\Http\Controllers\RunnerRegistrationController::class, 'create'])->name('register');
+    Route::post('/register', [\App\Http\Controllers\RunnerRegistrationController::class, 'store'])->name('register.store');
+});
+
+Route::middleware(['auth', 'role:runner'])->prefix('runner')->name('runner.')->group(function () {
+    Route::get('/pending', [\App\Http\Controllers\RunnerRegistrationController::class, 'pending'])->name('pending');
+});
