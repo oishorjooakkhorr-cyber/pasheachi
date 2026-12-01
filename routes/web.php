@@ -1,6 +1,6 @@
-
 <?php
 
+use App\Http\Controllers\ClientErrandController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RunnerErrandController;
 use App\Http\Controllers\RunnerProgressController;
@@ -32,13 +32,17 @@ Route::middleware('auth')->group(function () {
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'role:client'])->group(function () {
-    //
-});
+Route::middleware(['auth', 'role:client'])
+    ->prefix('client')
+    ->name('client.')
+    ->group(function () {
+        Route::get('/errands', [ClientErrandController::class, 'index'])
+            ->name('errands.index');
+    });
 
 /*
 |--------------------------------------------------------------------------
-| Runner Routes: F11, F12, F13, F14, F15, F18
+| Runner Routes
 |--------------------------------------------------------------------------
 */
 
@@ -66,6 +70,10 @@ Route::middleware(['auth', 'role:runner'])
         // F13: Upload proof
         Route::post('/my-errands/{errand}/proof', [RunnerProgressController::class, 'uploadProof'])
             ->name('errands.proof');
+
+        // F14: Confirm completion using family OTP
+        Route::post('/my-errands/{errand}/confirm', [RunnerProgressController::class, 'confirmCompletion'])
+            ->name('errands.confirm');
 
         // F11: Runner approval status
         Route::get('/pending', [RunnerRegistrationController::class, 'pending'])
@@ -95,7 +103,6 @@ Route::middleware('guest')
     ->prefix('runner')
     ->name('runner.')
     ->group(function () {
-
         Route::get('/register', [RunnerRegistrationController::class, 'create'])
             ->name('register');
 

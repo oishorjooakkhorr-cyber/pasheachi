@@ -1,4 +1,3 @@
-
 <x-app-layout>
     <x-slot name="header">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -142,8 +141,51 @@
                                 @else
                                     <p class="text-muted small mb-0">
                                         Errand is in progress. Upload proof when ready.
-                                        Final completion requires family OTP confirmation.
                                     </p>
+                                @endif
+
+                                @if ($errand->status->value === 'in_progress')
+                                    <hr>
+
+                                    <div class="p-3 border rounded bg-light">
+                                        <h3 class="h6 mb-2">
+                                            Family OTP Confirmation
+                                        </h3>
+
+                                        <p class="text-muted small">
+                                            Collect the six-digit OTP from the family member
+                                            during handover. Enter it below to complete this errand.
+                                        </p>
+
+                                        <form method="POST"
+                                              action="{{ route('runner.errands.confirm', $errand) }}">
+                                            @csrf
+
+                                            <div class="mb-3">
+                                                <label for="otp-{{ $errand->id }}" class="form-label">
+                                                    Enter Family OTP
+                                                </label>
+
+                                                <input
+                                                    type="text"
+                                                    class="form-control"
+                                                    id="otp-{{ $errand->id }}"
+                                                    name="otp_code"
+                                                    inputmode="numeric"
+                                                    pattern="[0-9]{6}"
+                                                    minlength="6"
+                                                    maxlength="6"
+                                                    autocomplete="one-time-code"
+                                                    placeholder="Enter 6-digit OTP"
+                                                    required
+                                                >
+                                            </div>
+
+                                            <button type="submit" class="btn btn-success">
+                                                Verify OTP & Complete Errand
+                                            </button>
+                                        </form>
+                                    </div>
                                 @endif
 
                                 <hr>

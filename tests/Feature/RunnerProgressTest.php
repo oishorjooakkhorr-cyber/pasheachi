@@ -189,4 +189,117 @@ class RunnerProgressTest extends TestCase
 
         $this->assertDatabaseCount('proofs', 0);
     }
+
+    public function test_runner_can_complete_in_progress_errand_with_correct_otp(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        $errand = $this->createAssignedErrand(
+            $runner,
+            ErrandStatus::InProgress
+        );
+
+        $errand->update([
+            'otp_code' => '482615',
+        ]);
+
+        $response = $this->actingAs($runner)
+            ->post(route('runner.errands.confirm', $errand), [
+                'otp_code' => '482615',
+            ]);
+
+        $response->assertSessionHas('success');
+
+        $this->assertDatabaseHas('errands', [
+            'id' => $errand->id,
+            'status' => ErrandStatus::Completed->value,
+            'otp_code' => null,
+        ]);
+
+        $this->assertNotNull($errand->fresh()->completed_at);
+    }
+
+    public function test_wrong_otp_does_not_complete_errand(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        $errand = $this->createAssignedErrand(
+            $runner,
+            ErrandStatus::InProgress
+        );
+
+        $errand->update([
+            'otp_code' => '482615',
+        ]);
+
+        $response = $this->actingAs($runner)
+            ->post(route('runner.errands.confirm', $errand), [
+                'otp_code' => '111111',
+            ]);
+
+        $response->assertSessionHas('error');
+
+        $this->assertDatabaseHas('errands', [
+            'id' => $errand->id,
+            'status' => ErrandStatus::InProgress->value,
+            'otp_code' => '482615',
+        ]);
+    }
+
+    public function test_another_runner_cannot_confirm_errand(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+        $otherRunner = User::factory()->runner('Dhaka')->create();
+
+        $errand = $this->createAssignedErrand(
+            $otherRunner,
+            ErrandStatus::InProgress
+        );
+
+        $errand->update([
+            'otp_code' => '482615',
+        ]);
+
+        $this->actingAs($runner)
+            ->post(route('runner.errands.confirm', $errand), [
+                'otp_code' => '482615',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('errands', [
+            'id' => $errand->id,
+            'status' => ErrandStatus::InProgress->value,
+            'otp_code' => '482615',
+        ]);
+    }
+
+    public function test_otp_cannot_be_reused_after_completion(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        $errand = $this->createAssignedErrand(
+            $runner,
+            ErrandStatus::InProgress
+        );
+
+        $errand->update([
+            'otp_code' => '482615',
+        ]);
+
+        $this->actingAs($runner)
+            ->post(route('runner.errands.confirm', $errand), [
+                'otp_code' => '482615',
+            ])
+            ->assertSessionHas('success');
+
+        $this->post(route('runner.errands.confirm', $errand), [
+            'otp_code' => '482615',
+        ])->assertSessionHas('error');
+
+        $this->assertDatabaseHas('errands', [
+            'id' => $errand->id,
+            'status' => ErrandStatus::Completed->value,
+            'otp_code' => null,
+        ]);
+    }
 }

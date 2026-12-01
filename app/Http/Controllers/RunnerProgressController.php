@@ -147,4 +147,72 @@ class RunnerProgressController extends Controller
 
         return back()->with('success', 'Proof uploaded successfully.');
     }
+
+    /**
+     * F14: Confirm errand completion using the family's OTP.
+     */
+    public function confirmCompletion(Request $request, Errand $errand): RedirectResponse
+    {
+        $runner = $request->user();
+
+        abort_unless(
+            $runner->verification_status === VerificationStatus::Approved,
+            403,
+            'Your account must be approved before confirming completion.'
+        );
+
+        abort_unless(
+            $errand->runner_id === $runner->id,
+            403,
+            'You can only confirm your own assigned errands.'
+        );
+
+        $validated = $request->validate([
+            'otp_code' => [
+                'required',
+                'string',
+                'digits:6',
+            ],
+        ]);
+
+        $confirmed = DB::transaction(function () use ($errand, $validated) {
+            $lockedErrand = Errand::query()
+                ->whereKey($errand->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (
+                $lockedErrand->status !== ErrandStatus::InProgress ||
+                ! $lockedErrand->otp_code
+            ) {
+                return false;
+            }
+
+            if (! hash_equals(
+                (string) $lockedErrand->otp_code,
+                (string) $validated['otp_code']
+            )) {
+                return false;
+            }
+
+            $lockedErrand->status = ErrandStatus::Completed;
+            $lockedErrand->completed_at = now();
+            $lockedErrand->otp_code = null;
+            $lockedErrand->save();
+
+            return true;
+        });
+
+        if (! $confirmed) {
+            return back()->with(
+                'error',
+                'Invalid OTP or errand is not ready for completion.'
+            );
+        }
+
+        return back()->with(
+            'success',
+            'OTP verified successfully. Errand completed!'
+        );
+    }
 }
