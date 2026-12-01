@@ -1,0 +1,192 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\ErrandStatus;
+use App\Models\Errand;
+use App\Models\FamilyMember;
+use App\Models\Proof;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class RunnerProgressTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createAssignedErrand(
+        User $runner,
+        ErrandStatus $status = ErrandStatus::Accepted
+    ): Errand {
+        $familyMember = FamilyMember::factory()->create([
+            'district' => $runner->district,
+        ]);
+
+        return Errand::factory()->create([
+            'family_member_id' => $familyMember->id,
+            'runner_id' => $runner->id,
+            'status' => $status,
+        ]);
+    }
+
+    public function test_approved_runner_can_view_own_active_errands(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        $ownErrand = $this->createAssignedErrand($runner);
+
+        $otherRunner = User::factory()->runner('Dhaka')->create();
+        $otherErrand = $this->createAssignedErrand($otherRunner);
+
+        $response = $this->actingAs($runner)
+            ->get(route('runner.errands.mine'));
+
+        $response->assertOk();
+        $response->assertSee($ownErrand->description);
+        $response->assertDontSee($otherErrand->description);
+    }
+
+    public function test_runner_can_update_status_in_correct_order(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        $errand = $this->createAssignedErrand($runner);
+
+        $this->actingAs($runner)
+            ->patch(route('runner.errands.status', $errand), [
+                'status' => ErrandStatus::OnTheWay->value,
+            ]);
+
+        $this->assertDatabaseHas('errands', [
+            'id' => $errand->id,
+            'status' => ErrandStatus::OnTheWay->value,
+        ]);
+
+        $this->patch(route('runner.errands.status', $errand), [
+            'status' => ErrandStatus::InProgress->value,
+        ]);
+
+        $this->assertDatabaseHas('errands', [
+            'id' => $errand->id,
+            'status' => ErrandStatus::InProgress->value,
+        ]);
+    }
+
+    public function test_runner_cannot_skip_a_status_transition(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        $errand = $this->createAssignedErrand($runner);
+
+        $response = $this->actingAs($runner)
+            ->patch(route('runner.errands.status', $errand), [
+                'status' => ErrandStatus::InProgress->value,
+            ]);
+
+        $response->assertSessionHas('error');
+
+        $this->assertDatabaseHas('errands', [
+            'id' => $errand->id,
+            'status' => ErrandStatus::Accepted->value,
+        ]);
+    }
+
+    public function test_runner_cannot_mark_errand_completed_without_otp(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        $errand = $this->createAssignedErrand(
+            $runner,
+            ErrandStatus::InProgress
+        );
+
+        $response = $this->actingAs($runner)
+            ->patch(route('runner.errands.status', $errand), [
+                'status' => ErrandStatus::Completed->value,
+            ]);
+
+        $response->assertSessionHasErrors('status');
+
+        $this->assertDatabaseHas('errands', [
+            'id' => $errand->id,
+            'status' => ErrandStatus::InProgress->value,
+        ]);
+    }
+
+    public function test_runner_can_upload_proof_with_note(): void
+    {
+        Storage::fake('public');
+
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        $errand = $this->createAssignedErrand($runner);
+
+        $response = $this->actingAs($runner)
+            ->post(route('runner.errands.proof', $errand), [
+                'proof' => UploadedFile::fake()->create(
+                    'receipt.jpg',
+                    100,
+                    'image/jpeg'
+                ),
+                'note' => 'Receipt for purchased items.',
+            ]);
+
+        $response->assertSessionHasNoErrors();
+
+        $proof = Proof::query()
+            ->where('errand_id', $errand->id)
+            ->firstOrFail();
+
+        $this->assertSame('photo', $proof->type);
+        $this->assertSame('Receipt for purchased items.', $proof->note);
+
+        Storage::disk('public')->assertExists($proof->file_path);
+    }
+
+    public function test_runner_cannot_upload_proof_for_another_runners_errand(): void
+    {
+        Storage::fake('public');
+
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        $otherRunner = User::factory()->runner('Dhaka')->create();
+
+        $errand = $this->createAssignedErrand($otherRunner);
+
+        $this->actingAs($runner)
+            ->post(route('runner.errands.proof', $errand), [
+                'proof' => UploadedFile::fake()->create(
+                    'receipt.jpg',
+                    100,
+                    'image/jpeg'
+                ),
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('proofs', 0);
+    }
+
+    public function test_proof_larger_than_five_mb_is_rejected(): void
+    {
+        Storage::fake('public');
+
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        $errand = $this->createAssignedErrand($runner);
+
+        $response = $this->actingAs($runner)
+            ->post(route('runner.errands.proof', $errand), [
+                'proof' => UploadedFile::fake()->create(
+                    'large-receipt.jpg',
+                    5121,
+                    'image/jpeg'
+                ),
+            ]);
+
+        $response->assertSessionHasErrors('proof');
+
+        $this->assertDatabaseCount('proofs', 0);
+    }
+}
