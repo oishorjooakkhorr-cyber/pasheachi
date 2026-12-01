@@ -1,6 +1,9 @@
+
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RunnerErrandController;
+use App\Http\Controllers\RunnerRegistrationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -18,34 +21,42 @@ Route::middleware('auth')->group(function () {
 });
 
 /*
-| Role route groups. Add each feature's routes inside the group for the
-| role that uses it. The 'role' middleware returns 403 to anyone else.
+| Role route groups.
 */
 
-// Client pages: F1, F2, F4, F6, F7, F8, F9, F10, F17
+// Client pages
 Route::middleware(['auth', 'role:client'])->group(function () {
     //
 });
 
-// Runner pages: F11 (after sign-up), F12, F13, F14, F15, F18
+// Runner pages: F11, F12, F13, F14, F15, F18
 Route::middleware(['auth', 'role:runner'])->prefix('runner')->name('runner.')->group(function () {
-    //
+
+    // F12: Runner errand feed
+    Route::get('/errands', [RunnerErrandController::class, 'index'])
+        ->name('errands.index');
+
+    // F12: Accept an errand
+    Route::post('/errands/{errand}/accept', [RunnerErrandController::class, 'accept'])
+        ->name('errands.accept');
+
+    // F11: Runner approval status
+    Route::get('/pending', [RunnerRegistrationController::class, 'pending'])
+        ->name('pending');
 });
 
-// Admin pages: F3 (rates), F10 (disputes), F19, F20
+// Admin pages
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     //
 });
 
-require __DIR__.'/auth.php';
-
-
-// F11: runner sign-up (guests only) and the "waiting for approval" page
+// F11: Runner registration
 Route::middleware('guest')->prefix('runner')->name('runner.')->group(function () {
-    Route::get('/register', [\App\Http\Controllers\RunnerRegistrationController::class, 'create'])->name('register');
-    Route::post('/register', [\App\Http\Controllers\RunnerRegistrationController::class, 'store'])->name('register.store');
+    Route::get('/register', [RunnerRegistrationController::class, 'create'])
+        ->name('register');
+
+    Route::post('/register', [RunnerRegistrationController::class, 'store'])
+        ->name('register.store');
 });
 
-Route::middleware(['auth', 'role:runner'])->prefix('runner')->name('runner.')->group(function () {
-    Route::get('/pending', [\App\Http\Controllers\RunnerRegistrationController::class, 'pending'])->name('pending');
-});
+require __DIR__.'/auth.php';
