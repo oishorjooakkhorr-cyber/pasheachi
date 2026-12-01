@@ -84,7 +84,7 @@ class RunnerErrandFeedTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_approved_runner_can_accept_an_errand(): void
+    public function test_approved_runner_can_accept_an_errand_and_receive_otp(): void
     {
         $runner = User::factory()->runner('Dhaka')->create();
 
@@ -101,6 +101,35 @@ class RunnerErrandFeedTest extends TestCase
             'runner_id' => $runner->id,
             'status' => ErrandStatus::Accepted->value,
         ]);
+
+        $savedOtp = $errand->fresh()->otp_code;
+
+        $this->assertNotNull($savedOtp);
+        $this->assertMatchesRegularExpression('/^[0-9]{6}$/', $savedOtp);
+    }
+
+    public function test_each_accepted_errand_receives_a_unique_otp(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        $firstErrand = $this->createPostedErrand('Dhaka');
+        $secondErrand = $this->createPostedErrand('Dhaka');
+
+        $this->actingAs($runner)
+            ->post(route('runner.errands.accept', $firstErrand));
+
+        $this->post(route('runner.errands.accept', $secondErrand));
+
+        $firstOtp = $firstErrand->fresh()->otp_code;
+        $secondOtp = $secondErrand->fresh()->otp_code;
+
+        $this->assertNotNull($firstOtp);
+        $this->assertNotNull($secondOtp);
+
+        $this->assertMatchesRegularExpression('/^[0-9]{6}$/', $firstOtp);
+        $this->assertMatchesRegularExpression('/^[0-9]{6}$/', $secondOtp);
+
+        $this->assertNotSame($firstOtp, $secondOtp);
     }
 
     public function test_second_runner_cannot_accept_an_already_accepted_errand(): void

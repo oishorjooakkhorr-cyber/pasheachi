@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers;
 
 use App\Enums\ErrandStatus;
@@ -65,8 +66,18 @@ class RunnerErrandController extends Controller
                 'You can only accept errands from your own district.'
             );
 
+            // Generate a unique six-digit OTP for this errand.
+            do {
+                $otp = (string) random_int(100000, 999999);
+            } while (
+                Errand::query()
+                    ->where('otp_code', $otp)
+                    ->exists()
+            );
+
             $lockedErrand->runner()->associate($runner);
             $lockedErrand->status = ErrandStatus::Accepted;
+            $lockedErrand->otp_code = $otp;
             $lockedErrand->save();
 
             return true;
