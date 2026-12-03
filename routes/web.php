@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\FamilyMemberController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,7 +25,10 @@ Route::middleware('auth')->group(function () {
 
 // Client pages: F1, F2, F4, F6, F7, F8, F9, F10, F17
 Route::middleware(['auth', 'role:client'])->group(function () {
-    //
+    // F1: family member profiles
+    Route::resource('family', FamilyMemberController::class)
+        ->except('show')
+        ->parameters(['family' => 'familyMember']);
 });
 
 // Runner pages: F11 (after sign-up), F12, F13, F14, F15, F18
