@@ -16,6 +16,14 @@
                         {{ __('Dashboard') }}
                     </x-nav-link>
                 </li>
+
+                @if (Auth::user()->isClient())
+                    <li class="nav-item">
+                        <x-nav-link :href="route('family.index')" :active="request()->routeIs('family.*')">
+                            {{ __('Family') }}
+                        </x-nav-link>
+                    </li>
+                @endif
             </ul>
 
             <ul class="navbar-nav">
