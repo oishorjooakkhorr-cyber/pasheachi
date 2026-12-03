@@ -1,0 +1,175 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\ErrandStatus;
+use App\Models\Errand;
+use App\Models\FamilyMember;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class RunnerErrandFeedTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createPostedErrand(string $district, array $attributes = []): Errand
+    {
+        $familyMember = FamilyMember::factory()->create([
+            'district' => $district,
+        ]);
+
+        return Errand::factory()->create(array_merge([
+            'family_member_id' => $familyMember->id,
+        ], $attributes));
+    }
+
+    public function test_approved_runner_can_see_errands_from_own_district(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        $sameDistrictErrand = $this->createPostedErrand('Dhaka');
+        $this->createPostedErrand('Chattogram');
+
+        $response = $this->actingAs($runner)->get(route('runner.errands.index'));
+
+        $response->assertOk();
+        $response->assertSee($sameDistrictErrand->description);
+    }
+
+    public function test_runner_cannot_see_errands_from_other_district(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        $otherDistrictErrand = $this->createPostedErrand('Chattogram');
+
+        $response = $this->actingAs($runner)->get(route('runner.errands.index'));
+
+        $response->assertOk();
+        $response->assertDontSee($otherDistrictErrand->description);
+    }
+
+    public function test_urgent_errands_are_displayed_before_regular_errands(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        $this->createPostedErrand('Dhaka', [
+            'description' => 'Regular task marker',
+            'is_urgent' => false,
+        ]);
+
+        $this->createPostedErrand('Dhaka', [
+            'description' => 'Urgent task marker',
+            'is_urgent' => true,
+        ]);
+
+        $response = $this->actingAs($runner)->get(route('runner.errands.index'));
+
+        $response->assertOk();
+        $response->assertSeeInOrder([
+            'Urgent task marker',
+            'Regular task marker',
+        ]);
+    }
+
+    public function test_pending_runner_cannot_access_errand_feed(): void
+    {
+        $runner = User::factory()
+            ->runner('Dhaka')
+            ->pendingVerification()
+            ->create();
+
+        $this->actingAs($runner)
+            ->get(route('runner.errands.index'))
+            ->assertForbidden();
+    }
+
+    public function test_approved_runner_can_accept_an_errand_and_receive_otp(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        $errand = $this->createPostedErrand('Dhaka');
+
+        $response = $this->actingAs($runner)
+            ->post(route('runner.errands.accept', $errand));
+
+        $response->assertRedirect(route('runner.errands.index'));
+        $response->assertSessionHas('success');
+
+        $this->assertDatabaseHas('errands', [
+            'id' => $errand->id,
+            'runner_id' => $runner->id,
+            'status' => ErrandStatus::Accepted->value,
+        ]);
+
+        $savedOtp = $errand->fresh()->otp_code;
+
+        $this->assertNotNull($savedOtp);
+        $this->assertMatchesRegularExpression('/^[0-9]{6}$/', $savedOtp);
+    }
+
+    public function test_each_accepted_errand_receives_a_unique_otp(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        $firstErrand = $this->createPostedErrand('Dhaka');
+        $secondErrand = $this->createPostedErrand('Dhaka');
+
+        $this->actingAs($runner)
+            ->post(route('runner.errands.accept', $firstErrand));
+
+        $this->post(route('runner.errands.accept', $secondErrand));
+
+        $firstOtp = $firstErrand->fresh()->otp_code;
+        $secondOtp = $secondErrand->fresh()->otp_code;
+
+        $this->assertNotNull($firstOtp);
+        $this->assertNotNull($secondOtp);
+
+        $this->assertMatchesRegularExpression('/^[0-9]{6}$/', $firstOtp);
+        $this->assertMatchesRegularExpression('/^[0-9]{6}$/', $secondOtp);
+
+        $this->assertNotSame($firstOtp, $secondOtp);
+    }
+
+    public function test_second_runner_cannot_accept_an_already_accepted_errand(): void
+    {
+        $firstRunner = User::factory()->runner('Dhaka')->create();
+        $secondRunner = User::factory()->runner('Dhaka')->create();
+
+        $errand = $this->createPostedErrand('Dhaka');
+
+        $this->actingAs($firstRunner)
+            ->post(route('runner.errands.accept', $errand))
+            ->assertRedirect(route('runner.errands.index'));
+
+        $response = $this->actingAs($secondRunner)
+            ->post(route('runner.errands.accept', $errand));
+
+        $response->assertRedirect(route('runner.errands.index'));
+        $response->assertSessionHas('error');
+
+        $this->assertDatabaseHas('errands', [
+            'id' => $errand->id,
+            'runner_id' => $firstRunner->id,
+            'status' => ErrandStatus::Accepted->value,
+        ]);
+    }
+
+    public function test_runner_cannot_accept_an_errand_from_another_district(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        $errand = $this->createPostedErrand('Chattogram');
+
+        $this->actingAs($runner)
+            ->post(route('runner.errands.accept', $errand))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('errands', [
+            'id' => $errand->id,
+            'runner_id' => null,
+            'status' => ErrandStatus::Posted->value,
+        ]);
+    }
+}

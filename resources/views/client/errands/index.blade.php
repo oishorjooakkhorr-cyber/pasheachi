@@ -1,0 +1,85 @@
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+            My Errands
+        </h2>
+    </x-slot>
+
+    <div class="py-12">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div class="bg-white shadow-sm sm:rounded-lg p-6">
+
+                <h3 class="text-lg font-semibold mb-6">
+                    My Errand List
+                </h3>
+
+                @forelse ($errands as $errand)
+                    <div class="border rounded-lg p-5 mb-5">
+
+                        <h4 class="font-semibold text-lg">
+                            Errand #{{ $errand->id }}
+                        </h4>
+
+                        <p class="mt-2">
+                            <strong>Family Member:</strong>
+                            {{ $errand->familyMember->name ?? 'N/A' }}
+                        </p>
+
+                        <p>
+                            <strong>Category:</strong>
+                            {{ $errand->category->name ?? 'N/A' }}
+                        </p>
+
+                        <p>
+                            <strong>Description:</strong>
+                            {{ $errand->description }}
+                        </p>
+
+                        <p>
+                            <strong>Status:</strong>
+                            {{ $errand->status->label() }}
+                        </p>
+
+                        @if ($errand->status->value === 'completed')
+                            <div class="mt-4 p-4 bg-green-100 rounded">
+                                <p class="font-semibold text-green-800">
+                                    Errand Completed
+                                </p>
+                                <p class="text-sm text-green-700">
+                                    Family OTP confirmation was successful.
+                                </p>
+                            </div>
+
+                        @elseif ($errand->otp_code && $errand->runner_id)
+                            <div class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded">
+                                <p class="font-semibold text-blue-800">
+                                    Family Confirmation OTP
+                                </p>
+
+                                <p class="text-3xl font-bold tracking-widest mt-2">
+                                    {{ $errand->otp_code }}
+                                </p>
+
+                                <p class="text-sm text-gray-600 mt-2">
+                                    Share this OTP manually with your family member.
+                                    The runner will collect it during handover.
+                                </p>
+                            </div>
+
+                        @else
+                            <p class="mt-4 text-sm text-gray-600">
+                                OTP will be available after a runner accepts this errand.
+                            </p>
+                        @endif
+
+                    </div>
+                @empty
+                    <p class="text-gray-600">
+                        You have not created any errands yet.
+                    </p>
+                @endforelse
+
+            </div>
+        </div>
+    </div>
+</x-app-layout>

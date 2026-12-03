@@ -1,7 +1,11 @@
 <?php
 
+use App\Http\Controllers\ClientErrandController;
 use App\Http\Controllers\FamilyMemberController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RunnerErrandController;
+use App\Http\Controllers\RunnerProgressController;
+use App\Http\Controllers\RunnerRegistrationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -13,17 +17,22 @@ Route::get('/dashboard', function () {
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::get('/profile', [ProfileController::class, 'edit'])
+        ->name('profile.edit');
+
+    Route::patch('/profile', [ProfileController::class, 'update'])
+        ->name('profile.update');
+
+    Route::delete('/profile', [ProfileController::class, 'destroy'])
+        ->name('profile.destroy');
 });
 
 /*
-| Role route groups. Add each feature's routes inside the group for the
-| role that uses it. The 'role' middleware returns 403 to anyone else.
+|--------------------------------------------------------------------------
+| Client Routes
+|--------------------------------------------------------------------------
 */
 
-// Client pages: F1, F2, F4, F6, F7, F8, F9, F10, F17
 Route::middleware(['auth', 'role:client'])->group(function () {
     // F1: family member profiles
     Route::resource('family', FamilyMemberController::class)
@@ -31,14 +40,82 @@ Route::middleware(['auth', 'role:client'])->group(function () {
         ->parameters(['family' => 'familyMember']);
 });
 
-// Runner pages: F11 (after sign-up), F12, F13, F14, F15, F18
-Route::middleware(['auth', 'role:runner'])->prefix('runner')->name('runner.')->group(function () {
-    //
-});
+Route::middleware(['auth', 'role:client'])
+    ->prefix('client')
+    ->name('client.')
+    ->group(function () {
+        Route::get('/errands', [ClientErrandController::class, 'index'])
+            ->name('errands.index');
+    });
 
-// Admin pages: F3 (rates), F10 (disputes), F19, F20
-Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
-    //
-});
+/*
+|--------------------------------------------------------------------------
+| Runner Routes
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth', 'role:runner'])
+    ->prefix('runner')
+    ->name('runner.')
+    ->group(function () {
+
+        // F12: Runner errand feed
+        Route::get('/errands', [RunnerErrandController::class, 'index'])
+            ->name('errands.index');
+
+        // F12: Accept an errand
+        Route::post('/errands/{errand}/accept', [RunnerErrandController::class, 'accept'])
+            ->name('errands.accept');
+
+        // F13: View assigned errands
+        Route::get('/my-errands', [RunnerProgressController::class, 'index'])
+            ->name('errands.mine');
+
+        // F13: Update errand status
+        Route::patch('/my-errands/{errand}/status', [RunnerProgressController::class, 'updateStatus'])
+            ->name('errands.status');
+
+        // F13: Upload proof
+        Route::post('/my-errands/{errand}/proof', [RunnerProgressController::class, 'uploadProof'])
+            ->name('errands.proof');
+
+        // F14: Confirm completion using family OTP
+        Route::post('/my-errands/{errand}/confirm', [RunnerProgressController::class, 'confirmCompletion'])
+            ->name('errands.confirm');
+
+        // F11: Runner approval status
+        Route::get('/pending', [RunnerRegistrationController::class, 'pending'])
+            ->name('pending');
+    });
+
+/*
+|--------------------------------------------------------------------------
+| Admin Routes
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        //
+    });
+
+/*
+|--------------------------------------------------------------------------
+| F11: Runner Registration
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('guest')
+    ->prefix('runner')
+    ->name('runner.')
+    ->group(function () {
+        Route::get('/register', [RunnerRegistrationController::class, 'create'])
+            ->name('register');
+
+        Route::post('/register', [RunnerRegistrationController::class, 'store'])
+            ->name('register.store');
+    });
 
 require __DIR__.'/auth.php';
