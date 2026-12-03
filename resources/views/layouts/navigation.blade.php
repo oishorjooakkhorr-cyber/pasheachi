@@ -24,6 +24,19 @@
                         </x-nav-link>
                     </li>
                 @endif
+
+                @if (Auth::user()->isRunner())
+                    <li class="nav-item">
+                        <x-nav-link :href="route('runner.errands.index')" :active="request()->routeIs('runner.errands.index')">
+                            {{ __('Errand feed') }}
+                        </x-nav-link>
+                    </li>
+                    <li class="nav-item">
+                        <x-nav-link :href="route('runner.errands.mine')" :active="request()->routeIs('runner.errands.mine')">
+                            {{ __('My errands') }}
+                        </x-nav-link>
+                    </li>
+                @endif
             </ul>
 
             <ul class="navbar-nav">
