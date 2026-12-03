@@ -6,6 +6,7 @@ use App\Http\Requests\FamilyMemberRequest;
 use App\Models\FamilyMember;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /**
@@ -49,6 +50,8 @@ class FamilyMemberController extends Controller
      */
     public function edit(FamilyMember $familyMember): View
     {
+        Gate::authorize('update', $familyMember);
+
         return view('family.form', [
             'familyMember' => $familyMember,
             'districts' => config('districts'),
@@ -60,6 +63,8 @@ class FamilyMemberController extends Controller
      */
     public function update(FamilyMemberRequest $request, FamilyMember $familyMember): RedirectResponse
     {
+        Gate::authorize('update', $familyMember);
+
         $familyMember->update($request->validated());
 
         return redirect()->route('family.index')->with('status', 'Family member updated.');
@@ -70,6 +75,8 @@ class FamilyMemberController extends Controller
      */
     public function destroy(FamilyMember $familyMember): RedirectResponse
     {
+        Gate::authorize('delete', $familyMember);
+
         $familyMember->delete();
 
         return redirect()->route('family.index')->with('status', 'Family member removed.');
