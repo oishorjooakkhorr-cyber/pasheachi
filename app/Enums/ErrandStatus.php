@@ -23,4 +23,18 @@ enum ErrandStatus: string
             self::Completed => 'Completed',
         };
     }
+
+    /**
+     * The Bootstrap colour classes for this status's badge.
+     */
+    public function badgeClass(): string
+    {
+        return match ($this) {
+            self::Posted => 'text-bg-secondary',
+            self::Accepted => 'text-bg-primary',
+            self::OnTheWay => 'text-bg-info',
+            self::InProgress => 'text-bg-warning',
+            self::Completed => 'text-bg-success',
+        };
+    }
 }

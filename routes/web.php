@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CareHistoryController;
 use App\Http\Controllers\ClientErrandController;
 use App\Http\Controllers\ErrandController;
 use App\Http\Controllers\FamilyMemberController;
@@ -39,6 +40,10 @@ Route::middleware(['auth', 'role:client'])->group(function () {
     Route::resource('family', FamilyMemberController::class)
         ->except('show')
         ->parameters(['family' => 'familyMember']);
+
+    // F6: care history of one family member
+    Route::get('/family/{familyMember}/history', [CareHistoryController::class, 'show'])
+        ->name('family.history');
 
     // F2: post an errand
     Route::resource('errands', ErrandController::class)

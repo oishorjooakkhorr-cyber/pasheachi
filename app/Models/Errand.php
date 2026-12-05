@@ -6,6 +6,7 @@ use App\Enums\ErrandStatus;
 use Database\Factories\ErrandFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -44,6 +45,20 @@ class Errand extends Model
             'priority_fee' => 'decimal:2',
             'completed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The total in BDT: service fee + item cost + priority fee. This is the
+     * derived /totalCost attribute from the class diagram; F3 adds the
+     * conversion into the client's currency on top of it.
+     *
+     * @return Attribute<float, never>
+     */
+    protected function totalCost(): Attribute
+    {
+        return Attribute::get(
+            fn (): float => round((float) $this->service_fee + (float) $this->item_cost + (float) $this->priority_fee, 2)
+        );
     }
 
     /**
