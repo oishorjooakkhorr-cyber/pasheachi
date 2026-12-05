@@ -23,6 +23,16 @@
                             {{ __('Family') }}
                         </x-nav-link>
                     </li>
+                    <li class="nav-item">
+                        <x-nav-link :href="route('client.errands.index')" :active="request()->routeIs('client.errands.index')">
+                            {{ __('My errands') }}
+                        </x-nav-link>
+                    </li>
+                    <li class="nav-item">
+                        <x-nav-link :href="route('errands.create')" :active="request()->routeIs('errands.create')">
+                            {{ __('Post an errand') }}
+                        </x-nav-link>
+                    </li>
                 @endif
 
                 @if (Auth::user()->isRunner())
