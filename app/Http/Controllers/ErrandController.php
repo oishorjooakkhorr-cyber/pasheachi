@@ -2,7 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ErrandStatus;
+use App\Http\Requests\StoreErrandRequest;
+use App\Models\ErrandCategory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 /**
  * F2: a client posts an errand for one of their family members.
@@ -10,18 +15,32 @@ use Illuminate\Http\Request;
 class ErrandController extends Controller
 {
     /**
-     * Show the form for creating a new resource.
+     * Show the empty form for posting an errand.
      */
-    public function create()
+    public function create(Request $request): View
     {
-        //
+        return view('errands.create', [
+            'categories' => ErrandCategory::where('is_active', true)->orderBy('name')->get(),
+            'familyMembers' => $request->user()->familyMembers()->orderBy('name')->get(),
+        ]);
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Save a new errand for the logged-in client with the status POSTED.
+     *
+     * The category's current fee is copied into the errand, so a later fee
+     * change by the admin does not change errands already posted.
      */
-    public function store(Request $request)
+    public function store(StoreErrandRequest $request): RedirectResponse
     {
-        //
+        $category = ErrandCategory::findOrFail($request->validated('errand_category_id'));
+
+        $request->user()->postedErrands()->create([
+            ...$request->validated(),
+            'service_fee' => $category->base_service_fee,
+            'status' => ErrandStatus::Posted,
+        ]);
+
+        return redirect()->route('client.errands.index')->with('status', 'Errand posted.');
     }
 }
