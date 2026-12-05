@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\FamilyMember;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /**
@@ -16,6 +17,8 @@ class CareHistoryController extends Controller
      */
     public function show(FamilyMember $familyMember): View
     {
+        Gate::authorize('view', $familyMember);
+
         $errands = $familyMember->errands()
             ->with(['category', 'runner', 'proofs'])
             ->latest('scheduled_at')

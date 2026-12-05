@@ -47,6 +47,10 @@
                                     </td>
                                     <td class="small">{{ $familyMember->care_notes ?? '—' }}</td>
                                     <td class="text-end text-nowrap">
+                                        <a href="{{ route('family.history', $familyMember) }}" class="btn btn-sm btn-outline-primary">
+                                            {{ __('History') }}
+                                        </a>
+
                                         <a href="{{ route('family.edit', $familyMember) }}" class="btn btn-sm btn-outline-secondary">
                                             {{ __('Edit') }}
                                         </a>
