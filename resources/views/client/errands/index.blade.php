@@ -1,12 +1,20 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            My Errands
-        </h2>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                My Errands
+            </h2>
+
+            <a href="{{ route('errands.create') }}" class="btn btn-primary">
+                {{ __('Post an errand') }}
+            </a>
+        </div>
     </x-slot>
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <x-auth-session-status class="mb-3" :status="session('status')" />
+
             <div class="bg-white shadow-sm sm:rounded-lg p-6">
 
                 <h3 class="text-lg font-semibold mb-6">
