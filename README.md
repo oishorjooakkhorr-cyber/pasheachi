@@ -2,7 +2,7 @@
 
 PasheAchi ("I am beside you") is a web app that lets Bangladeshi expatriates (probashis) arrange everyday help for their family members back home: doctor-visit escorts, medicine and grocery delivery, bill payment, property checks and more. Verified local runners accept the errands and upload photo proof. The family member confirms the handover with a one-time code, and the client's payment is held in escrow until then.
 
-Built for CSE470 (Software Engineering), Section 5. The full requirements are in [docs/srs.md](docs/srs.md).
+Built for CSE470 (Software Engineering), Section 5. The full requirements are in the team's SRS document (PasheAchi_SRS on Google Docs).
 
 ## Tech stack
 
