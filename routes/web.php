@@ -5,6 +5,7 @@ use App\Http\Controllers\ClientErrandController;
 use App\Http\Controllers\ErrandController;
 use App\Http\Controllers\FamilyMemberController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RunnerAssignmentController;
 use App\Http\Controllers\RunnerErrandController;
 use App\Http\Controllers\RunnerProgressController;
 use App\Http\Controllers\RunnerRegistrationController;
@@ -44,6 +45,16 @@ Route::middleware(['auth', 'role:client'])->group(function () {
     // F6: care history of one family member
     Route::get('/family/{familyMember}/history', [CareHistoryController::class, 'show'])
         ->name('family.history');
+
+    // F4: choose a runner or auto-assign
+    Route::get('/errands/awaiting-runner', [RunnerAssignmentController::class, 'index'])
+        ->name('errands.awaiting-runner');
+    Route::get('/errands/{errand}/choose-runner', [RunnerAssignmentController::class, 'show'])
+        ->name('errands.choose-runner');
+    Route::post('/errands/{errand}/choose-runner', [RunnerAssignmentController::class, 'store'])
+        ->name('errands.assign-runner');
+    Route::post('/errands/{errand}/auto-assign', [RunnerAssignmentController::class, 'auto'])
+        ->name('errands.auto-assign');
 
     // F2: post an errand
     Route::resource('errands', ErrandController::class)
