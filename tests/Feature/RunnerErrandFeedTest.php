@@ -6,6 +6,7 @@ use App\Enums\ErrandStatus;
 use App\Models\Errand;
 use App\Models\FamilyMember;
 use App\Models\User;
+use App\Enums\TrustLevel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -170,6 +171,58 @@ class RunnerErrandFeedTest extends TestCase
             'id' => $errand->id,
             'runner_id' => null,
             'status' => ErrandStatus::Posted->value,
+        ]);
+    }
+
+    public function test_silver_runner_cannot_accept_high_value_errand(): void
+    {
+        config(['trust.high_value_threshold_bdt' => 10000]);
+
+        $runner = User::factory()
+            ->runner('Dhaka')
+            ->trustLevel(TrustLevel::Silver)
+            ->create();
+
+        $errand = $this->createPostedErrand('Dhaka', [
+            'service_fee' => 500,
+            'item_cost' => 10000,
+            'priority_fee' => 0,
+        ]);
+
+        $this->actingAs($runner)
+            ->post(route('runner.errands.accept', $errand))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('errands', [
+            'id' => $errand->id,
+            'runner_id' => null,
+            'status' => ErrandStatus::Posted->value,
+        ]);
+    }
+
+    public function test_gold_runner_can_accept_high_value_errand(): void
+    {
+        config(['trust.high_value_threshold_bdt' => 10000]);
+
+        $runner = User::factory()
+            ->runner('Dhaka')
+            ->trustLevel(TrustLevel::Gold)
+            ->create();
+
+        $errand = $this->createPostedErrand('Dhaka', [
+            'service_fee' => 500,
+            'item_cost' => 10000,
+            'priority_fee' => 0,
+        ]);
+
+        $this->actingAs($runner)
+            ->post(route('runner.errands.accept', $errand))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('errands', [
+            'id' => $errand->id,
+            'runner_id' => $runner->id,
+            'status' => ErrandStatus::Accepted->value,
         ]);
     }
 }

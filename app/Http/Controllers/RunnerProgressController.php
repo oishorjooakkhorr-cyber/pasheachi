@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\ErrandStatus;
 use App\Enums\VerificationStatus;
 use App\Models\Errand;
+use App\Services\RunnerTrustLevelService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -150,9 +151,13 @@ class RunnerProgressController extends Controller
 
     /**
      * F14: Confirm errand completion using the family's OTP.
+     * F18: Recalculate the runner's trust level after completion.
      */
-    public function confirmCompletion(Request $request, Errand $errand): RedirectResponse
-    {
+    public function confirmCompletion(
+        Request $request,
+        Errand $errand,
+        RunnerTrustLevelService $trustLevelService
+    ): RedirectResponse {
         $runner = $request->user();
 
         abort_unless(
@@ -175,7 +180,12 @@ class RunnerProgressController extends Controller
             ],
         ]);
 
-        $confirmed = DB::transaction(function () use ($errand, $validated) {
+        $confirmed = DB::transaction(function () use (
+            $errand,
+            $validated,
+            $runner,
+            $trustLevelService
+        ) {
             $lockedErrand = Errand::query()
                 ->whereKey($errand->id)
                 ->lockForUpdate()
@@ -199,6 +209,8 @@ class RunnerProgressController extends Controller
             $lockedErrand->completed_at = now();
             $lockedErrand->otp_code = null;
             $lockedErrand->save();
+
+            $trustLevelService->recalculate($runner);
 
             return true;
         });

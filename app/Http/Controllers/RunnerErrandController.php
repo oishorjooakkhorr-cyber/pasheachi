@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ErrandStatus;
+use App\Enums\TrustLevel;
 use App\Enums\VerificationStatus;
 use App\Models\Errand;
 use Illuminate\Http\RedirectResponse;
@@ -45,7 +46,7 @@ class RunnerErrandController extends Controller
             'Your account must be approved before accepting errands.'
         );
 
-        $accepted = DB::transaction(function () use ($runner, $errand) {
+        $acceptanceResult = DB::transaction(function () use ($runner, $errand) {
             $lockedErrand = Errand::query()
                 ->whereKey($errand->id)
                 ->lockForUpdate()
@@ -55,7 +56,7 @@ class RunnerErrandController extends Controller
                 $lockedErrand->status !== ErrandStatus::Posted ||
                 $lockedErrand->runner_id !== null
             ) {
-                return false;
+                return 'unavailable';
             }
 
             $lockedErrand->load('familyMember');
@@ -65,6 +66,23 @@ class RunnerErrandController extends Controller
                 403,
                 'You can only accept errands from your own district.'
             );
+
+            // F18: Only Gold runners can accept high-value errands.
+            $highValueThreshold = config('trust.high_value_threshold_bdt');
+
+            if (is_numeric($highValueThreshold)) {
+                $totalCost =
+                    (float) $lockedErrand->service_fee +
+                    (float) $lockedErrand->item_cost +
+                    (float) $lockedErrand->priority_fee;
+
+                if (
+                    $totalCost > (float) $highValueThreshold &&
+                    $runner->trust_level !== TrustLevel::Gold
+                ) {
+                    return 'trust_required';
+                }
+            }
 
             // Generate a unique six-digit OTP for this errand.
             do {
@@ -80,13 +98,25 @@ class RunnerErrandController extends Controller
             $lockedErrand->otp_code = $otp;
             $lockedErrand->save();
 
-            return true;
+            return 'accepted';
         });
 
-        if (! $accepted) {
+        if ($acceptanceResult === 'trust_required') {
             return redirect()
                 ->route('runner.errands.index')
-                ->with('error', 'This errand has already been accepted or is no longer available.');
+                ->with(
+                    'error',
+                    'Only Gold runners can accept high-value errands.'
+                );
+        }
+
+        if ($acceptanceResult !== 'accepted') {
+            return redirect()
+                ->route('runner.errands.index')
+                ->with(
+                    'error',
+                    'This errand has already been accepted or is no longer available.'
+                );
         }
 
         return redirect()

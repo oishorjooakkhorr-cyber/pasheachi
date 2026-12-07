@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\ErrandStatus;
+use App\Enums\TrustLevel;
 use App\Models\Errand;
 use App\Models\FamilyMember;
 use App\Models\Proof;
+use App\Models\Review;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -301,5 +303,71 @@ class RunnerProgressTest extends TestCase
             'status' => ErrandStatus::Completed->value,
             'otp_code' => null,
         ]);
+    }
+
+    public function test_successful_otp_completion_recalculates_runner_trust_level(): void
+    {
+        $runner = User::factory()
+            ->runner('Dhaka')
+            ->trustLevel(TrustLevel::Bronze)
+            ->create();
+
+        config([
+            'trust.levels' => [
+                'bronze' => [
+                    'minimum_completed_errands' => null,
+                    'minimum_average_rating' => null,
+                ],
+                'silver' => [
+                    'minimum_completed_errands' => 2,
+                    'minimum_average_rating' => 4.0,
+                ],
+                'gold' => [
+                    'minimum_completed_errands' => 5,
+                    'minimum_average_rating' => 4.5,
+                ],
+            ],
+        ]);
+
+        $previousErrand = $this->createAssignedErrand(
+            $runner,
+            ErrandStatus::Completed
+        );
+
+        $previousErrand->update([
+            'completed_at' => now(),
+        ]);
+
+        Review::factory()->create([
+            'errand_id' => $previousErrand->id,
+            'rating' => 5,
+        ]);
+
+        $errand = $this->createAssignedErrand(
+            $runner,
+            ErrandStatus::InProgress
+        );
+
+        $errand->update([
+            'otp_code' => '482615',
+        ]);
+
+        $response = $this->actingAs($runner)
+            ->post(route('runner.errands.confirm', $errand), [
+                'otp_code' => '482615',
+            ]);
+
+        $response->assertSessionHas('success');
+
+        $this->assertDatabaseHas('errands', [
+            'id' => $errand->id,
+            'status' => ErrandStatus::Completed->value,
+            'otp_code' => null,
+        ]);
+
+        $this->assertSame(
+            TrustLevel::Silver,
+            $runner->fresh()->trust_level
+        );
     }
 }
