@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\CareHistoryController;
 use App\Http\Controllers\ClientErrandController;
 use App\Http\Controllers\ErrandController;
@@ -108,7 +109,11 @@ Route::middleware(['auth', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-        //
+        // F19: errand category management
+        Route::resource('categories', CategoryController::class)
+            ->except(['show', 'destroy']);
+        Route::patch('categories/{category}/toggle', [CategoryController::class, 'toggle'])
+            ->name('categories.toggle');
     });
 
 /*
