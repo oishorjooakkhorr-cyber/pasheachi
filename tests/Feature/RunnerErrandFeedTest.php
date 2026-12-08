@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\ErrandStatus;
 use App\Enums\TrustLevel;
+use App\Enums\VerificationStatus;
 use App\Models\Errand;
 use App\Models\FamilyMember;
 use App\Models\User;
@@ -73,7 +74,7 @@ class RunnerErrandFeedTest extends TestCase
         ]);
     }
 
-    public function test_pending_runner_cannot_access_errand_feed(): void
+    public function test_pending_runner_is_sent_to_the_account_status_page(): void
     {
         $runner = User::factory()
             ->runner('Dhaka')
@@ -82,7 +83,28 @@ class RunnerErrandFeedTest extends TestCase
 
         $this->actingAs($runner)
             ->get(route('runner.errands.index'))
-            ->assertForbidden();
+            ->assertRedirect(route('runner.pending'));
+
+        $this->actingAs($runner)
+            ->get(route('runner.pending'))
+            ->assertOk()
+            ->assertSee('An admin will check them soon.');
+    }
+
+    public function test_rejected_runner_is_sent_to_the_account_status_page(): void
+    {
+        $runner = User::factory()
+            ->runner('Dhaka')
+            ->create(['verification_status' => VerificationStatus::Rejected]);
+
+        $this->actingAs($runner)
+            ->get(route('runner.errands.mine'))
+            ->assertRedirect(route('runner.pending'));
+
+        $this->actingAs($runner)
+            ->get(route('runner.pending'))
+            ->assertOk()
+            ->assertSee('Your application was not approved.');
     }
 
     public function test_approved_runner_can_accept_an_errand_and_receive_otp(): void
