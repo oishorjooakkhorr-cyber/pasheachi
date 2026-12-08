@@ -7,6 +7,7 @@ use App\Http\Controllers\ErrandController;
 use App\Http\Controllers\ErrandCostController;
 use App\Http\Controllers\FamilyMemberController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RunnerAssignmentController;
 use App\Http\Controllers\RunnerErrandController;
 use App\Http\Controllers\RunnerProgressController;
 use App\Http\Controllers\RunnerRegistrationController;
@@ -51,6 +52,16 @@ Route::middleware(['auth', 'role:client'])->group(function () {
     // F3: cost estimate
     Route::get('/cost-estimate', [ErrandCostController::class, 'show'])
         ->name('errands.cost');
+
+    // F4: choose a runner or auto-assign
+    Route::get('/errands/awaiting-runner', [RunnerAssignmentController::class, 'index'])
+        ->name('errands.awaiting-runner');
+    Route::get('/errands/{errand}/choose-runner', [RunnerAssignmentController::class, 'show'])
+        ->name('errands.choose-runner');
+    Route::post('/errands/{errand}/choose-runner', [RunnerAssignmentController::class, 'store'])
+        ->name('errands.assign-runner');
+    Route::post('/errands/{errand}/auto-assign', [RunnerAssignmentController::class, 'auto'])
+        ->name('errands.auto-assign');
 
     // F2: post an errand
     Route::resource('errands', ErrandController::class)
