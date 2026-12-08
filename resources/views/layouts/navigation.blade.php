@@ -33,6 +33,16 @@
                             {{ __('Post an errand') }}
                         </x-nav-link>
                     </li>
+                    <li class="nav-item">
+                        <x-nav-link :href="route('errands.awaiting-runner')" :active="request()->routeIs('errands.awaiting-runner', 'errands.choose-runner')">
+                            {{ __('Find a runner') }}
+                        </x-nav-link>
+                    </li>
+                    <li class="nav-item">
+                        <x-nav-link :href="route('errands.cost')" :active="request()->routeIs('errands.cost')">
+                            {{ __('Cost estimate') }}
+                        </x-nav-link>
+                    </li>
                 @endif
 
                 @if (Auth::user()->isRunner())
