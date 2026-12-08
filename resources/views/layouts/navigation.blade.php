@@ -47,6 +47,18 @@
                         </x-nav-link>
                     </li>
                 @endif
+                    @if (Auth::user()->isAdmin())
+                    <li class="nav-item">
+                        <x-nav-link :href="route('admin.runners.index')" :active="request()->routeIs('admin.runners.*')">
+                            {{ __('Runners') }}
+                        </x-nav-link>
+                    </li>
+                    <li class="nav-item">
+                        <x-nav-link :href="route('admin.categories.index')" :active="request()->routeIs('admin.categories.*')">
+                            {{ __('Categories') }}
+                        </x-nav-link>
+                    </li>
+                @endif
             </ul>
 
             <ul class="navbar-nav">
