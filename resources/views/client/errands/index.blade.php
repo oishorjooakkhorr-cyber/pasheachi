@@ -48,6 +48,18 @@
                             {{ $errand->status->label() }}
                         </p>
 
+                        <div class="d-flex gap-2 mt-2">
+                            <a href="{{ route('client.errands.track', $errand) }}" class="btn btn-sm btn-outline-primary">
+                                {{ __('Track') }}
+                            </a>
+
+                            @if ($errand->status === \App\Enums\ErrandStatus::Posted && $errand->runner_id === null)
+                                <a href="{{ route('errands.choose-runner', $errand) }}" class="btn btn-sm btn-primary">
+                                    {{ __('Choose runner') }}
+                                </a>
+                            @endif
+                        </div>
+
                         @if ($errand->status->value === 'completed')
                             <div class="mt-4 p-4 bg-green-100 rounded">
                                 <p class="font-semibold text-green-800">
