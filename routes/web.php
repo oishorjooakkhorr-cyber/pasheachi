@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CurrencyRateController;
+use App\Http\Controllers\Admin\RunnerApprovalController;
 use App\Http\Controllers\CareHistoryController;
 use App\Http\Controllers\ClientErrandController;
 use App\Http\Controllers\ErrandController;
@@ -141,6 +143,25 @@ Route::middleware(['auth', 'role:admin'])
         Route::resource('rates', CurrencyRateController::class)
             ->only(['index', 'store', 'update', 'destroy'])
             ->parameters(['rates' => 'currencyRate']);
+
+        // F19: errand category management
+        Route::resource('categories', CategoryController::class)
+            ->except(['show', 'destroy']);
+        Route::patch('categories/{category}/toggle', [CategoryController::class, 'toggle'])
+            ->name('categories.toggle');
+
+        // F19: runner approval
+        Route::get('runners', [RunnerApprovalController::class, 'index'])
+            ->name('runners.index');
+        Route::get('runners/{runner}', [RunnerApprovalController::class, 'show'])
+            ->name('runners.show');
+        Route::patch('runners/{runner}/approve', [RunnerApprovalController::class, 'approve'])
+            ->name('runners.approve');
+        Route::patch('runners/{runner}/reject', [RunnerApprovalController::class, 'reject'])
+            ->name('runners.reject');
+        Route::get('runners/{runner}/documents/{type}', [RunnerApprovalController::class, 'document'])
+            ->whereIn('type', ['nid', 'police'])
+            ->name('runners.document');
     });
 
 /*
