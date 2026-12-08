@@ -44,7 +44,35 @@ class Errand extends Model
             'item_cost' => 'decimal:2',
             'priority_fee' => 'decimal:2',
             'completed_at' => 'datetime',
+            'accepted_at' => 'datetime',
+            'on_the_way_at' => 'datetime',
+            'in_progress_at' => 'datetime',
         ];
+    }
+
+    /**
+     * F5: whenever the status changes, remember the time of the new step.
+     * This works wherever the status is changed, so the runner controllers
+     * need no changes.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Errand $errand): void {
+            if (! $errand->isDirty('status')) {
+                return;
+            }
+
+            $column = match ($errand->status) {
+                ErrandStatus::Accepted => 'accepted_at',
+                ErrandStatus::OnTheWay => 'on_the_way_at',
+                ErrandStatus::InProgress => 'in_progress_at',
+                default => null,
+            };
+
+            if ($column !== null && $errand->{$column} === null) {
+                $errand->{$column} = now();
+            }
+        });
     }
 
     /**
