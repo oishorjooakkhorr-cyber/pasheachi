@@ -46,4 +46,9 @@
             <a href="{{ route('register') }}">{{ __('Create an account') }}</a>
         </p>
     @endif
+
+    <p class="small text-body-secondary text-center mt-2 mb-0">
+        {{ __('Want to run errands?') }}
+        <a href="{{ route('runner.register') }}">{{ __('Register as a runner') }}</a>
+    </p>
 </x-guest-layout>

@@ -41,6 +41,7 @@
                         @if (Route::has('register'))
                             <a href="{{ route('register') }}" class="btn btn-primary btn-lg">{{ __('Get started') }}</a>
                         @endif
+                        <a href="{{ route('runner.register') }}" class="btn btn-outline-primary btn-lg">{{ __('Become a runner') }}</a>
                     @endguest
                 </div>
             </div>

@@ -42,4 +42,9 @@
             </x-primary-button>
         </div>
     </form>
+
+    <p class="small text-body-secondary text-center mt-4 mb-0">
+        {{ __('Want to run errands?') }}
+        <a href="{{ route('runner.register') }}">{{ __('Register as a runner') }}</a>
+    </p>
 </x-guest-layout>
