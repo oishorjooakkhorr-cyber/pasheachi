@@ -3,6 +3,7 @@
 use App\Http\Controllers\CareHistoryController;
 use App\Http\Controllers\ClientErrandController;
 use App\Http\Controllers\ErrandController;
+use App\Http\Controllers\ErrandStatusController;
 use App\Http\Controllers\FamilyMemberController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RunnerErrandController;
@@ -56,6 +57,12 @@ Route::middleware(['auth', 'role:client'])
     ->group(function () {
         Route::get('/errands', [ClientErrandController::class, 'index'])
             ->name('errands.index');
+
+        // F5: track one errand
+        Route::get('/errands/{errand}/track', [ErrandStatusController::class, 'show'])
+            ->name('errands.track');
+        Route::get('/errands/{errand}/status', [ErrandStatusController::class, 'status'])
+            ->name('errands.status');
     });
 
 /*
