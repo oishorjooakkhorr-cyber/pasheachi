@@ -91,7 +91,7 @@ Route::middleware(['auth', 'role:client'])
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'role:runner'])
+Route::middleware(['auth', 'role:runner', 'runner.approved'])
     ->prefix('runner')
     ->name('runner.')
     ->group(function () {
