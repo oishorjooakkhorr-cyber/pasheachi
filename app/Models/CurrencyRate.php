@@ -31,4 +31,12 @@ class CurrencyRate extends Model
             'rate_to_bdt' => 'decimal:4',
         ];
     }
+
+    /**
+     * Turn an amount in BDT into this currency, rounded to 2 decimals.
+     */
+    public function convertFromBdt(float|string $amount): float
+    {
+        return round((float) $amount / (float) $this->rate_to_bdt, 2);
+    }
 }

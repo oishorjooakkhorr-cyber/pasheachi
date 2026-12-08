@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\CurrencyRateController;
 use App\Http\Controllers\CareHistoryController;
 use App\Http\Controllers\ClientErrandController;
 use App\Http\Controllers\ErrandController;
+use App\Http\Controllers\ErrandCostController;
 use App\Http\Controllers\FamilyMemberController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RunnerErrandController;
@@ -45,6 +47,10 @@ Route::middleware(['auth', 'role:client'])->group(function () {
     // F6: care history of one family member
     Route::get('/family/{familyMember}/history', [CareHistoryController::class, 'show'])
         ->name('family.history');
+
+    // F3: cost estimate
+    Route::get('/cost-estimate', [ErrandCostController::class, 'show'])
+        ->name('errands.cost');
 
     // F2: post an errand
     Route::resource('errands', ErrandController::class)
@@ -113,7 +119,10 @@ Route::middleware(['auth', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-        //
+        // F3: exchange rates
+        Route::resource('rates', CurrencyRateController::class)
+            ->only(['index', 'store', 'update', 'destroy'])
+            ->parameters(['rates' => 'currencyRate']);
     });
 
 /*
