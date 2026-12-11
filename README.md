@@ -75,6 +75,14 @@ php artisan migrate --seed
 
 This creates all the tables and fills in the errand categories, currency rates and the demo accounts below.
 
+Then link the storage folder, so the proof photos and runner profile photos can be shown in the browser:
+
+```bash
+php artisan storage:link
+```
+
+On Windows this needs Developer Mode turned on, or a terminal opened as Administrator.
+
 ### 7. Start the app
 
 Run each command in its own terminal and keep both open:
@@ -130,5 +138,6 @@ The tests use their own in-memory SQLite database, so they never touch your `pas
 | `Vite manifest not found` | `npm run dev` isn't running. Start it. |
 | `SQLSTATE[HY000] [2002]` or "Connection refused" | MySQL isn't started in XAMPP. |
 | `Unknown database 'pasheachi'` | Create the database (step 5). |
+| Proof or profile photos show as broken images | Run `php artisan storage:link` (step 6). |
 | `Access denied for user 'root'` | Your MySQL password doesn't match `DB_PASSWORD` in `.env`. |
 | `Your PHP version does not satisfy…` during `composer install` | Your PHP is older than 8.3 (see step 1). |

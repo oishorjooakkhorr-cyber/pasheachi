@@ -7,7 +7,7 @@
                 <p class="text-muted mb-0">Find errands available in your district.</p>
             </div>
             <span class="badge bg-primary">
-                {{ $errands->count() }} Available
+                {{ $errands->total() }} Available
             </span>
         </div>
     </x-slot>
@@ -110,6 +110,8 @@
                     </div>
                 @endforeach
             </div>
+
+            {{ $errands->links('pagination::bootstrap-5') }}
         @endif
 
     </div>
