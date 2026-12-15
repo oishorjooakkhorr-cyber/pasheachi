@@ -1,0 +1,34 @@
+name: Runner verification (temporary)
+on:
+  push:
+    branches: [runner]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runner-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, curl, zip, sqlite3, pdo_sqlite, gd, fileinfo
+          tools: composer:v2
+          coverage: none
+      - name: Install project dependencies
+        run: |
+          cp .env.example .env
+          composer install --no-interaction --prefer-dist --no-progress
+          php artisan key:generate
+      - name: Lint Runner PHP source
+        run: |
+          git diff --name-only HEAD^ HEAD || true
+          find app/Http/Controllers app/Http/Requests app/Services config tests/Feature -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Runner feature tests
+        run: php artisan test --filter=Runner
+      - name: Complete regression test suite
+        run: php artisan test
