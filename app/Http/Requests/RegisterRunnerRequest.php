@@ -44,7 +44,9 @@ class RegisterRunnerRequest extends FormRequest
             'district.in' => 'Please choose a district from the list.',
             'nid_document.mimes' => 'The NID must be a JPG, PNG or PDF file.',
             'police_clearance.mimes' => 'The police clearance must be a JPG, PNG or PDF file.',
-            '*.max' => 'Each file must be 5 MB or smaller.',
+            'nid_document.max' => 'The NID must be 5 MB or smaller.',
+            'police_clearance.max' => 'The police clearance must be 5 MB or smaller.',
+            'profile_photo.max' => 'The photo must be 5 MB or smaller.',
         ];
     }
 }

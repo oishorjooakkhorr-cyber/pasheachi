@@ -1,139 +1,99 @@
 <x-app-layout>
     <x-slot name="header">
-        <div>
-            <h1 class="h4 mb-1">Runner Trust Profile</h1>
-            <p class="text-muted mb-0">
-                View your trust level and performance statistics.
-            </p>
-        </div>
+        <h1 class="h4 mb-1">Runner Trust Profile</h1>
+        <p class="text-muted mb-0">Your trust level and performance statistics.</p>
     </x-slot>
 
     <div class="container">
-
         <div class="card shadow-sm mb-4">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
-                    <div>
-                        <h2 class="h5 mb-1">{{ $runner->name }}</h2>
-                        <p class="text-muted mb-0">{{ $runner->email }}</p>
-                    </div>
-
-                    <div class="text-end">
-                        <span class="text-muted small d-block mb-1">
-                            Current Trust Level
-                        </span>
-
-                        @if ($trustLevel)
-                            <span class="badge fs-6
-                                @if ($trustLevel->value === 'gold')
-                                    bg-warning text-dark
-                                @elseif ($trustLevel->value === 'silver')
-                                    bg-secondary
-                                @else
-                                    bg-dark
-                                @endif
-                            ">
-                                {{ $trustLevel->label() }}
-                            </span>
-                        @else
-                            <span class="badge bg-secondary">
-                                Not assigned
-                            </span>
-                        @endif
-                    </div>
+            <div class="card-body d-flex align-items-center justify-content-between flex-wrap gap-3 p-3 p-md-4">
+                <div>
+                    <h2 class="h5 mb-1">{{ $runner->name }}</h2>
+                    <p class="text-muted mb-0">{{ $runner->district }} · {{ $runner->email }}</p>
+                </div>
+                <div>
+                    <span class="small text-muted d-block mb-1">Current Trust Level</span>
+                    <span class="badge fs-6 {{ match ($trustLevel->value) {
+                        'gold' => 'bg-warning text-dark',
+                        'silver' => 'bg-secondary',
+                        default => 'bg-dark',
+                    } }}">{{ $trustLevel->label() }}</span>
                 </div>
             </div>
         </div>
 
         <div class="row g-3 mb-4">
-            <div class="col-md-4">
+            <div class="col-sm-4">
                 <div class="card shadow-sm h-100">
                     <div class="card-body">
                         <p class="text-muted mb-2">Completed Errands</p>
-                        <h2 class="display-6 mb-0">
-                            {{ $completedErrandsCount }}
-                        </h2>
+                        <div class="display-6 fw-semibold">{{ $completedErrandsCount }}</div>
                     </div>
                 </div>
             </div>
-
-            <div class="col-md-4">
+            <div class="col-sm-4">
                 <div class="card shadow-sm h-100">
                     <div class="card-body">
                         <p class="text-muted mb-2">Average Rating</p>
-
                         @if ($averageRating !== null)
-                            <h2 class="display-6 mb-0">
-                                {{ number_format((float) $averageRating, 1) }}
-                                <span class="fs-5 text-muted">/ 5</span>
-                            </h2>
+                            <div class="display-6 fw-semibold">{{ number_format($averageRating, 1) }} <small class="fs-5 text-muted">/ 5</small></div>
                         @else
-                            <h2 class="h4 text-muted mb-0">
-                                No reviews yet
-                            </h2>
+                            <p class="h5 text-muted mb-0">No reviews yet</p>
                         @endif
                     </div>
                 </div>
             </div>
-
-            <div class="col-md-4">
+            <div class="col-sm-4">
                 <div class="card shadow-sm h-100">
                     <div class="card-body">
                         <p class="text-muted mb-2">Upheld Disputes</p>
-                        <h2 class="display-6 mb-0">
-                            {{ $upheldDisputesCount }}
-                        </h2>
+                        <div class="display-6 fw-semibold">{{ $upheldDisputesCount }}</div>
                     </div>
                 </div>
             </div>
         </div>
 
         <div class="card shadow-sm mb-4">
-            <div class="card-body">
-                <h2 class="h5 mb-3">How Trust Levels Work</h2>
-
-                <div class="mb-3">
-                    <span class="badge bg-dark">Bronze</span>
-                    <p class="text-muted small mt-1 mb-0">
-                        Entry-level trust status for runners.
-                    </p>
+            <div class="card-body p-3 p-md-4">
+                <h2 class="h5 mb-3">Trust Level Requirements</h2>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Level</th>
+                                <th>Completed errands</th>
+                                <th>Average rating</th>
+                                <th>Upheld disputes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th><span class="badge bg-dark">Bronze</span></th>
+                                <td colspan="3">Entry level / fallback</td>
+                            </tr>
+                            @foreach (['silver', 'gold'] as $level)
+                                @php($rules = $trustRules[$level] ?? [])
+                                <tr>
+                                    <th><span class="badge {{ $level === 'gold' ? 'bg-warning text-dark' : 'bg-secondary' }}">{{ ucfirst($level) }}</span></th>
+                                    <td>{{ $rules['minimum_completed_errands'] ?? 'Not set' }}</td>
+                                    <td>{{ is_numeric($rules['minimum_average_rating'] ?? null) ? number_format($rules['minimum_average_rating'], 1).'+' : 'Not set' }}</td>
+                                    <td>{{ is_numeric($rules['maximum_upheld_disputes'] ?? null) ? 'At most '.$rules['maximum_upheld_disputes'] : 'No limit' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
-
-                <div class="mb-3">
-                    <span class="badge bg-secondary">Silver</span>
-                    <p class="text-muted small mt-1 mb-0">
-                        An intermediate trust level.
+                @if (is_numeric($highValueThreshold))
+                    <p class="small text-muted mb-0 mt-3">
+                        Only Gold runners can accept errands worth more than ৳{{ number_format((float) $highValueThreshold, 2) }}.
                     </p>
-                </div>
-
-                <div>
-                    <span class="badge bg-warning text-dark">Gold</span>
-                    <p class="text-muted small mt-1 mb-0">
-                        The highest trust level. Only Gold runners can
-                        accept high-value errands.
-                    </p>
-                </div>
-
-                <hr>
-
-                <p class="text-muted small mb-0">
-                    Trust levels are evaluated using completed errands,
-                    average ratings and upheld disputes. The numerical
-                    qualification rules must be configured according
-                    to the project's agreed requirements.
-                </p>
+                @endif
             </div>
         </div>
 
-        <a href="{{ route('runner.errands.index') }}"
-           class="btn btn-outline-primary">
-            Browse Available Errands
-        </a>
-
-        <a href="{{ route('runner.errands.mine') }}"
-           class="btn btn-outline-secondary">
-            My Errands
-        </a>
-
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('runner.errands.index') }}" class="btn btn-primary">Browse Available Errands</a>
+            <a href="{{ route('runner.errands.mine') }}" class="btn btn-outline-secondary">My Errands</a>
+        </div>
     </div>
 </x-app-layout>

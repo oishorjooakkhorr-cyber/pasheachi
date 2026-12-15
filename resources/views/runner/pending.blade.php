@@ -5,7 +5,7 @@
         <div class="alert alert-success">
             Your account is approved. You can now accept errands.
         </div>
-        <a href="{{ route('dashboard') }}" class="btn btn-primary">Go to dashboard</a>
+        <a href="{{ route('runner.errands.index') }}" class="btn btn-primary">Browse available errands</a>
     @elseif ($runner->verification_status === \App\Enums\VerificationStatus::Rejected)
         <div class="alert alert-danger">
             Your application was not approved.

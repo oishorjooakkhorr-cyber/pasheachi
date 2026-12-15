@@ -89,4 +89,40 @@ class RunnerRegistrationTest extends TestCase
 
         $this->actingAs($runner)->get('/runner/pending')->assertOk();
     }
+
+    public function test_registration_stores_private_documents_and_approval_unlocks_feed(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $this->post('/runner/register', $this->validData())
+            ->assertRedirect(route('runner.pending'));
+
+        $runner = User::where('email', 'rahim@example.com')->firstOrFail();
+        Storage::disk('public')->assertMissing($runner->nid_document);
+        Storage::disk('public')->assertMissing($runner->police_clearance);
+        $this->get(route('runner.errands.index'))->assertRedirect(route('runner.pending'));
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->patch(route('admin.runners.approve', $runner))
+            ->assertRedirect(route('admin.runners.index'));
+
+        $this->assertSame(VerificationStatus::Approved, $runner->fresh()->verification_status);
+        $this->actingAs($runner->fresh())->get(route('runner.errands.index'))->assertOk();
+    }
+
+    public function test_invalid_phone_and_district_do_not_create_account_or_store_documents(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $this->post('/runner/register', $this->validData([
+            'phone' => '12345',
+            'district' => 'invalid-district',
+        ]))->assertSessionHasErrors(['phone', 'district']);
+
+        $this->assertDatabaseMissing('users', ['email' => 'rahim@example.com']);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
 }

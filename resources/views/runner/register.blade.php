@@ -4,26 +4,28 @@
         Fill in your details and upload your documents. An admin will check them before you can accept errands.
     </p>
 
+    <p class="alert alert-info small">Your NID and police-clearance documents are private and are reviewed only by an administrator.</p>
+
     <form method="POST" action="{{ route('runner.register.store') }}" enctype="multipart/form-data" novalidate>
         @csrf
 
         <div class="mb-3">
             <label for="name" class="form-label">Full name</label>
-            <input id="name" name="name" type="text" value="{{ old('name') }}" required autofocus
+            <input id="name" name="name" type="text" value="{{ old('name') }}" required autofocus autocomplete="name"
                    class="form-control @error('name') is-invalid @enderror">
             @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
 
         <div class="mb-3">
             <label for="email" class="form-label">Email</label>
-            <input id="email" name="email" type="email" value="{{ old('email') }}" required
+            <input id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email"
                    class="form-control @error('email') is-invalid @enderror">
             @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
 
         <div class="mb-3">
             <label for="phone" class="form-label">Mobile number</label>
-            <input id="phone" name="phone" type="text" value="{{ old('phone') }}" placeholder="01712345678" required
+            <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" value="{{ old('phone') }}" placeholder="01712345678" required
                    class="form-control @error('phone') is-invalid @enderror">
             @error('phone') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
@@ -42,14 +44,14 @@
 
         <div class="mb-3">
             <label for="password" class="form-label">Password</label>
-            <input id="password" name="password" type="password" required
+            <input id="password" name="password" type="password" autocomplete="new-password" required
                    class="form-control @error('password') is-invalid @enderror">
             @error('password') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
 
         <div class="mb-3">
             <label for="password_confirmation" class="form-label">Confirm password</label>
-            <input id="password_confirmation" name="password_confirmation" type="password" required class="form-control">
+            <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required class="form-control">
         </div>
 
         <hr>
