@@ -13,8 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * A monthly rule that creates an errand automatically (F7).
  */
 #[Fillable([
-    'family_member_id', 'errand_category_id', 'day_of_month',
-    'estimated_item_cost', 'next_run_date', 'is_active',
+    'family_member_id', 'errand_category_id', 'description', 'day_of_month',
+    'scheduled_time', 'estimated_item_cost', 'next_run_date', 'is_active',
 ])]
 class RecurringErrand extends Model
 {
