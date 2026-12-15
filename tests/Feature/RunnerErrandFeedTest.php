@@ -74,6 +74,22 @@ class RunnerErrandFeedTest extends TestCase
         ]);
     }
 
+    public function test_runner_feed_shows_15_errands_per_page(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        for ($i = 0; $i < 16; $i++) {
+            $this->createPostedErrand('Dhaka');
+        }
+
+        $response = $this->actingAs($runner)->get(route('runner.errands.index'));
+
+        $response->assertOk();
+        $response->assertViewHas('errands', function ($errands) {
+            return $errands->count() === 15 && $errands->total() === 16;
+        });
+    }
+
     public function test_pending_runner_is_sent_to_the_account_status_page(): void
     {
         $runner = User::factory()

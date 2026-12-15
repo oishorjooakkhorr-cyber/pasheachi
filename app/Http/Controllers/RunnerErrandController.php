@@ -31,7 +31,7 @@ class RunnerErrandController extends Controller
             })
             ->orderByDesc('is_urgent')
             ->orderBy('scheduled_at')
-            ->get();
+            ->paginate(15);
 
         return view('runner.errands.index', compact('errands'));
     }
