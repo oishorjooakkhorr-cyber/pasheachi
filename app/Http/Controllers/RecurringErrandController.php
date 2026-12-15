@@ -7,6 +7,7 @@ use App\Models\ErrandCategory;
 use App\Models\RecurringErrand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /**
@@ -58,6 +59,8 @@ class RecurringErrandController extends Controller
      */
     public function edit(Request $request, RecurringErrand $recurringErrand): View
     {
+        Gate::authorize('update', $recurringErrand);
+
         return view('recurring.form', [
             'recurringErrand' => $recurringErrand,
             ...$this->formOptions($request),
@@ -69,6 +72,8 @@ class RecurringErrandController extends Controller
      */
     public function update(RecurringErrandRequest $request, RecurringErrand $recurringErrand): RedirectResponse
     {
+        Gate::authorize('update', $recurringErrand);
+
         $recurringErrand->fill($request->validated());
 
         if ($recurringErrand->isDirty('day_of_month')) {
@@ -88,6 +93,8 @@ class RecurringErrandController extends Controller
      */
     public function toggle(RecurringErrand $recurringErrand): RedirectResponse
     {
+        Gate::authorize('update', $recurringErrand);
+
         $recurringErrand->is_active = ! $recurringErrand->is_active;
 
         if ($recurringErrand->is_active) {
