@@ -34,6 +34,11 @@
                         </x-nav-link>
                     </li>
                     <li class="nav-item">
+                        <x-nav-link :href="route('recurring.index')" :active="request()->routeIs('recurring.*')">
+                            {{ __('Monthly errands') }}
+                        </x-nav-link>
+                    </li>
+                    <li class="nav-item">
                         <x-nav-link :href="route('errands.awaiting-runner')" :active="request()->routeIs('errands.awaiting-runner', 'errands.choose-runner')">
                             {{ __('Find a runner') }}
                         </x-nav-link>

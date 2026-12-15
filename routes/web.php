@@ -10,6 +10,7 @@ use App\Http\Controllers\ErrandCostController;
 use App\Http\Controllers\ErrandStatusController;
 use App\Http\Controllers\FamilyMemberController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RecurringErrandController;
 use App\Http\Controllers\RunnerAssignmentController;
 use App\Http\Controllers\RunnerErrandController;
 use App\Http\Controllers\RunnerProgressController;
@@ -51,6 +52,13 @@ Route::middleware(['auth', 'role:client'])->group(function () {
     // F6: care history of one family member
     Route::get('/family/{familyMember}/history', [CareHistoryController::class, 'show'])
         ->name('family.history');
+
+    // F7: monthly recurring errands
+    Route::resource('recurring', RecurringErrandController::class)
+        ->except(['show', 'destroy'])
+        ->parameters(['recurring' => 'recurringErrand']);
+    Route::patch('/recurring/{recurringErrand}/toggle', [RecurringErrandController::class, 'toggle'])
+        ->name('recurring.toggle');
 
     // F3: cost estimate
     Route::get('/cost-estimate', [ErrandCostController::class, 'show'])

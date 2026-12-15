@@ -8,13 +8,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * A monthly rule that creates an errand automatically (F7).
  */
 #[Fillable([
-    'family_member_id', 'errand_category_id', 'day_of_month',
-    'estimated_item_cost', 'next_run_date', 'is_active',
+    'family_member_id', 'errand_category_id', 'description', 'day_of_month',
+    'scheduled_time', 'estimated_item_cost', 'next_run_date', 'is_active',
 ])]
 class RecurringErrand extends Model
 {
@@ -34,6 +35,21 @@ class RecurringErrand extends Model
             'next_run_date' => 'date',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * The first date a rule with this day of the month should run: this
+     * month if the day is still ahead, otherwise next month.
+     */
+    public static function firstRunDate(int $dayOfMonth): Carbon
+    {
+        $date = today()->day($dayOfMonth);
+
+        if ($date->lessThanOrEqualTo(today())) {
+            $date->addMonthNoOverflow();
+        }
+
+        return $date;
     }
 
     /**
