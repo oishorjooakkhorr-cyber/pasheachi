@@ -15,6 +15,10 @@
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
             <x-auth-session-status class="mb-3" :status="session('status')" />
 
+            @if (session('error'))
+                <div class="alert alert-danger py-2 small" role="alert">{{ session('error') }}</div>
+            @endif
+
             <div class="bg-white shadow-sm sm:rounded-lg p-6">
 
                 <h3 class="text-lg font-semibold mb-6">
@@ -48,7 +52,7 @@
                             {{ $errand->status->label() }}
                         </p>
 
-                        <div class="d-flex gap-2 mt-2">
+                        <div class="d-flex flex-wrap gap-2 mt-2">
                             <a href="{{ route('client.errands.track', $errand) }}" class="btn btn-sm btn-outline-primary">
                                 {{ __('Track') }}
                             </a>
@@ -56,6 +60,17 @@
                             @if ($errand->status === \App\Enums\ErrandStatus::Posted && $errand->runner_id === null)
                                 <a href="{{ route('errands.choose-runner', $errand) }}" class="btn btn-sm btn-primary">
                                     {{ __('Choose runner') }}
+                                </a>
+                            @endif
+
+                            {{-- F8: pay for the errand, or open the receipt --}}
+                            @if ($errand->payment)
+                                <a href="{{ route('payments.receipt', $errand) }}" class="btn btn-sm btn-outline-success">
+                                    {{ __('Receipt') }} ({{ $errand->payment->status->label() }})
+                                </a>
+                            @elseif ($errand->status !== \App\Enums\ErrandStatus::Completed)
+                                <a href="{{ route('payments.checkout', $errand) }}" class="btn btn-sm btn-success">
+                                    {{ __('Pay now') }}
                                 </a>
                             @endif
                         </div>

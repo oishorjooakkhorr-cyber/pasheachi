@@ -16,7 +16,7 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => [
                 'required',
@@ -27,5 +27,12 @@ class ProfileUpdateRequest extends FormRequest
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
         ];
+
+        // F3: a client picks the currency their costs are shown in.
+        if ($this->user()->isClient()) {
+            $rules['preferred_currency'] = ['nullable', 'string', 'size:3', Rule::exists('currency_rates', 'code')];
+        }
+
+        return $rules;
     }
 }

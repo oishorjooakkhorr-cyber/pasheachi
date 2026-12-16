@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ErrandStatus;
 use App\Http\Requests\StoreErrandRequest;
+use App\Models\CurrencyRate;
 use App\Models\ErrandCategory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class ErrandController extends Controller
         return view('errands.create', [
             'categories' => ErrandCategory::where('is_active', true)->orderBy('name')->get(),
             'familyMembers' => $request->user()->familyMembers()->orderBy('name')->get(),
+            'rate' => CurrencyRate::forUser($request->user()),
         ]);
     }
 
@@ -38,6 +40,7 @@ class ErrandController extends Controller
         $request->user()->postedErrands()->create([
             ...$request->validated(),
             'service_fee' => $category->base_service_fee,
+            'item_cost' => $request->validated('item_cost') ?? 0,
             'status' => ErrandStatus::Posted,
         ]);
 

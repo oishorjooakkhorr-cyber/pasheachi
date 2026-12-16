@@ -27,7 +27,7 @@
                                     <select id="errand_category_id" name="errand_category_id" class="form-select" required autofocus>
                                         <option value="">{{ __('Choose a category') }}</option>
                                         @foreach ($categories as $category)
-                                            <option value="{{ $category->id }}" @selected(old('errand_category_id') == $category->id)>
+                                            <option value="{{ $category->id }}" data-fee="{{ $category->base_service_fee }}" @selected(old('errand_category_id') == $category->id)>
                                                 {{ $category->name }}
                                             </option>
                                         @endforeach
@@ -47,6 +47,19 @@
                                         @endforeach
                                     </select>
                                     <x-input-error :messages="$errors->get('family_member_id')" />
+                                </div>
+
+                                <!-- Cost of the items the runner buys (F3) -->
+                                <div class="mb-3">
+                                    <x-input-label for="item_cost" :value="__('Cost of items to buy, in BDT (optional)')" />
+                                    <x-text-input id="item_cost" name="item_cost" type="number" min="0" step="0.01"
+                                                  placeholder="0" :value="old('item_cost')" />
+                                    <x-input-error :messages="$errors->get('item_cost')" />
+                                </div>
+
+                                <!-- Full cost before posting (F3) -->
+                                <div id="cost-estimate" class="alert alert-info py-2 small" role="status">
+                                    {{ __('Choose a category to see the full cost.') }}
                                 </div>
 
                                 <!-- Date and time -->
@@ -82,4 +95,45 @@
             </div>
         </div>
     </div>
+
+    <script>
+        (function () {
+            const category = document.getElementById('errand_category_id');
+            const itemCost = document.getElementById('item_cost');
+            const box = document.getElementById('cost-estimate');
+
+            if (!category || !itemCost || !box) {
+                return;
+            }
+
+            const rate = @json($rate ? (float) $rate->rate_to_bdt : null);
+            const code = @json($rate?->code);
+            const money = (n) => n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+            function update() {
+                const option = category.options[category.selectedIndex];
+
+                if (!option || !option.dataset.fee) {
+                    box.textContent = @json(__('Choose a category to see the full cost.'));
+                    return;
+                }
+
+                const fee = parseFloat(option.dataset.fee) || 0;
+                const items = parseFloat(itemCost.value) || 0;
+                const total = fee + items;
+                let text = 'Service fee BDT ' + money(fee) + ' + items BDT ' + money(items)
+                    + ' = total BDT ' + money(total);
+
+                if (rate) {
+                    text += ' (about ' + code + ' ' + money(total / rate) + ')';
+                }
+
+                box.textContent = text;
+            }
+
+            category.addEventListener('change', update);
+            itemCost.addEventListener('input', update);
+            update();
+        })();
+    </script>
 </x-app-layout>
