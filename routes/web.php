@@ -9,6 +9,7 @@ use App\Http\Controllers\ErrandController;
 use App\Http\Controllers\ErrandCostController;
 use App\Http\Controllers\ErrandStatusController;
 use App\Http\Controllers\FamilyMemberController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecurringErrandController;
 use App\Http\Controllers\RunnerAssignmentController;
@@ -77,6 +78,16 @@ Route::middleware(['auth', 'role:client'])->group(function () {
     // F2: post an errand
     Route::resource('errands', ErrandController::class)
         ->only(['create', 'store']);
+
+    // F8: pay for an errand (simulated escrow) and get a receipt
+    Route::get('/errands/{errand}/pay', [PaymentController::class, 'checkout'])
+        ->name('payments.checkout');
+    Route::post('/errands/{errand}/pay', [PaymentController::class, 'store'])
+        ->name('payments.store');
+    Route::get('/errands/{errand}/receipt', [PaymentController::class, 'receipt'])
+        ->name('payments.receipt');
+    Route::get('/errands/{errand}/receipt/pdf', [PaymentController::class, 'receiptPdf'])
+        ->name('payments.receipt.pdf');
 });
 
 Route::middleware(['auth', 'role:client'])
