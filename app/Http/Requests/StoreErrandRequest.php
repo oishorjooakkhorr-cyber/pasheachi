@@ -40,6 +40,7 @@ class StoreErrandRequest extends FormRequest
             ],
             'scheduled_at' => ['required', 'date', 'after:now'],
             'description' => ['required', 'string', 'max:1000'],
+            'item_cost' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
         ];
     }
 
@@ -68,6 +69,7 @@ class StoreErrandRequest extends FormRequest
             'errand_category_id' => 'category',
             'family_member_id' => 'family member',
             'scheduled_at' => 'date and time',
+            'item_cost' => 'item cost',
         ];
     }
 }

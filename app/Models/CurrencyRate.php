@@ -33,6 +33,15 @@ class CurrencyRate extends Model
     }
 
     /**
+     * The rate for the user's preferred currency, or null when they have
+     * not chosen one or the admin has no rate for it.
+     */
+    public static function forUser(User $user): ?self
+    {
+        return $user->preferred_currency ? static::find($user->preferred_currency) : null;
+    }
+
+    /**
      * Turn an amount in BDT into this currency, rounded to 2 decimals.
      */
     public function convertFromBdt(float|string $amount): float

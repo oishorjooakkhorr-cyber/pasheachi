@@ -45,6 +45,22 @@
             @endif
         </div>
 
+        @if ($user->isClient())
+            <div class="mb-3">
+                <x-input-label for="preferred_currency" :value="__('Preferred currency')" />
+                <select id="preferred_currency" name="preferred_currency" class="form-select">
+                    <option value="">{{ __('BDT only') }}</option>
+                    @foreach ($currencies as $currencyCode)
+                        <option value="{{ $currencyCode }}" @selected(old('preferred_currency', $user->preferred_currency) === $currencyCode)>
+                            {{ $currencyCode }}
+                        </option>
+                    @endforeach
+                </select>
+                <div class="form-text">{{ __('Errand costs are also shown in this currency.') }}</div>
+                <x-input-error :messages="$errors->get('preferred_currency')" />
+            </div>
+        @endif
+
         <div class="d-flex align-items-center gap-3">
             <x-primary-button>{{ __('Save') }}</x-primary-button>
 
