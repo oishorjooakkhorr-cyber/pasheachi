@@ -36,6 +36,13 @@ class RunnerTrustProfileTest extends TestCase
             ->trustLevel(TrustLevel::Silver)
             ->create();
 
+        config([
+            'trust.levels.silver.minimum_completed_errands' => 1,
+            'trust.levels.silver.minimum_average_rating' => 4.0,
+            'trust.levels.gold.minimum_completed_errands' => 5,
+        ]);
+        Review::factory()->for($this->createCompletedErrand($runner))->create(['rating' => 5]);
+
         $response = $this->actingAs($runner)
             ->get(route('runner.profile'));
 

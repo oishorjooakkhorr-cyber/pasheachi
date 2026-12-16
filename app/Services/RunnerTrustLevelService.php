@@ -8,91 +8,83 @@ use App\Enums\TrustLevel;
 use App\Models\Dispute;
 use App\Models\Review;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
+/**
+ * F18: one source for the statistics used in the profile and trust calculation.
+ */
 class RunnerTrustLevelService
 {
-    public function recalculate(User $runner): TrustLevel
+    public const MIN_RATING = 1;
+
+    public const MAX_RATING = 5;
+
+    /** @return array{completedErrandsCount: int, averageRating: float|null, upheldDisputesCount: int} */
+    public function statistics(User $runner): array
     {
-        $completedErrands = $runner->assignedErrands()
-            ->where('status', ErrandStatus::Completed->value);
-
-        $completedCount = (clone $completedErrands)->count();
-
-        $averageRating = Review::query()
-            ->whereHas('errand', function ($query) use ($runner) {
-                $query->where('runner_id', $runner->id)
-                    ->where('status', ErrandStatus::Completed->value);
-            })
-            ->avg('rating');
-
-        $upheldDisputeCount = Dispute::query()
-            ->whereIn('status', [
-                DisputeStatus::Resolved->value,
-            ])
-            ->whereHas('errand', function ($query) use ($runner) {
-                $query->where('runner_id', $runner->id);
-            })
+        $completedErrandsCount = $runner->assignedErrands()
+            ->where('status', ErrandStatus::Completed->value)
             ->count();
 
-        $levels = config('trust.levels', []);
+        // F18: review stars are 1–5; invalid legacy/imported ratings must
+        // not inflate or depress the runner's calculated score.
+        $averageRating = Review::query()
+            ->whereBetween('rating', [self::MIN_RATING, self::MAX_RATING])
+            ->whereHas('errand', fn ($query) => $query->where('runner_id', $runner->id)
+                ->where('status', ErrandStatus::Completed->value))
+            ->avg('rating');
 
-        foreach (['gold', 'silver'] as $level) {
-            $rules = $levels[$level] ?? [];
+        $upheldDisputesCount = Dispute::query()
+            ->where('status', DisputeStatus::Resolved->value)
+            ->whereHas('errand', fn ($query) => $query->where('runner_id', $runner->id))
+            ->count();
 
-            if (
-                ! is_numeric($rules['minimum_completed_errands'] ?? null) ||
-                ! is_numeric($rules['minimum_average_rating'] ?? null) ||
-                $averageRating === null
-            ) {
-                continue;
+        return [
+            'completedErrandsCount' => $completedErrandsCount,
+            'averageRating' => $averageRating !== null ? (float) $averageRating : null,
+            'upheldDisputesCount' => $upheldDisputesCount,
+        ];
+    }
+
+    public function recalculate(User $runner): TrustLevel
+    {
+        return DB::transaction(function () use ($runner) {
+            $locked = User::query()->whereKey($runner->id)->lockForUpdate()->firstOrFail();
+            $stats = $this->statistics($locked);
+            $anyConfigured = false;
+            $newLevel = null;
+
+            // Check highest level first. If no higher rule is met, Bronze is
+            // the fallback, including demotion after a bad rating/dispute.
+            foreach ([TrustLevel::Gold, TrustLevel::Silver] as $level) {
+                $rules = config('trust.levels.'.$level->value, []);
+
+                if (! is_numeric($rules['minimum_completed_errands'] ?? null)
+                    || ! is_numeric($rules['minimum_average_rating'] ?? null)) {
+                    continue;
+                }
+
+                $anyConfigured = true;
+                $maxDisputes = $rules['maximum_upheld_disputes'] ?? null;
+
+                if ($stats['averageRating'] !== null
+                    && $stats['completedErrandsCount'] >= $rules['minimum_completed_errands']
+                    && $stats['averageRating'] >= $rules['minimum_average_rating']
+                    && (! is_numeric($maxDisputes) || $stats['upheldDisputesCount'] <= $maxDisputes)) {
+                    $newLevel = $level;
+                    break;
+                }
             }
 
-            $maximumDisputes = $rules['maximum_upheld_disputes'] ?? null;
+            // Preserve existing levels only when all promotion rules are disabled.
+            $newLevel ??= $anyConfigured ? TrustLevel::Bronze : ($locked->trust_level ?? TrustLevel::Bronze);
 
-            if (
-                is_numeric($maximumDisputes) &&
-                $upheldDisputeCount > $maximumDisputes
-            ) {
-                continue;
+            if ($locked->trust_level !== $newLevel) {
+                $locked->trust_level = $newLevel;
+                $locked->save();
             }
 
-            if (
-                $completedCount >= $rules['minimum_completed_errands'] &&
-                $averageRating >= $rules['minimum_average_rating']
-            ) {
-                $newLevel = TrustLevel::from($level);
-
-                $runner->trust_level = $newLevel;
-                $runner->save();
-
-                return $newLevel;
-            }
-        }
-
-        $bronzeRules = $levels['bronze'] ?? [];
-
-        if (
-            is_numeric($bronzeRules['minimum_completed_errands'] ?? null) &&
-            is_numeric($bronzeRules['minimum_average_rating'] ?? null) &&
-            $averageRating !== null
-        ) {
-            $maximumDisputes = $bronzeRules['maximum_upheld_disputes'] ?? null;
-
-            if (
-                (
-                    ! is_numeric($maximumDisputes) ||
-                    $upheldDisputeCount <= $maximumDisputes
-                ) &&
-                $completedCount >= $bronzeRules['minimum_completed_errands'] &&
-                $averageRating >= $bronzeRules['minimum_average_rating']
-            ) {
-                $runner->trust_level = TrustLevel::Bronze;
-                $runner->save();
-
-                return TrustLevel::Bronze;
-            }
-        }
-
-        return $runner->trust_level ?? TrustLevel::Bronze;
+            return $newLevel;
+        });
     }
 }

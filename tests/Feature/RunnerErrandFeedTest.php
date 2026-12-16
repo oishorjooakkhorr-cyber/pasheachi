@@ -8,6 +8,8 @@ use App\Enums\VerificationStatus;
 use App\Models\Errand;
 use App\Models\FamilyMember;
 use App\Models\User;
+use App\Services\RunnerEligibilityService;
+use App\Models\Review;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -240,12 +242,24 @@ class RunnerErrandFeedTest extends TestCase
 
     public function test_gold_runner_can_accept_high_value_errand(): void
     {
-        config(['trust.high_value_threshold_bdt' => 10000]);
+        config([
+            'trust.high_value_threshold_bdt' => 10000,
+            'trust.levels.gold.minimum_completed_errands' => 1,
+            'trust.levels.gold.minimum_average_rating' => 4.5,
+            'trust.levels.gold.maximum_upheld_disputes' => 0,
+        ]);
 
         $runner = User::factory()
             ->runner('Dhaka')
             ->trustLevel(TrustLevel::Gold)
             ->create();
+
+        $completed = $this->createPostedErrand('Dhaka', [
+            'runner_id' => $runner->id,
+            'status' => ErrandStatus::Completed,
+            'completed_at' => now(),
+        ]);
+        Review::factory()->for($completed)->create(['rating' => 5]);
 
         $errand = $this->createPostedErrand('Dhaka', [
             'service_fee' => 500,
@@ -262,5 +276,60 @@ class RunnerErrandFeedTest extends TestCase
             'runner_id' => $runner->id,
             'status' => ErrandStatus::Accepted->value,
         ]);
+    }
+
+    public function test_runner_at_capacity_cannot_accept_a_fourth_errand(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        for ($i = 0; $i < RunnerEligibilityService::MAX_ACTIVE_ERRANDS; $i++) {
+            $this->createPostedErrand('Dhaka', [
+                'runner_id' => $runner->id,
+                'status' => ErrandStatus::InProgress,
+            ]);
+        }
+
+        $next = $this->createPostedErrand('Dhaka');
+
+        $this->actingAs($runner)->post(route('runner.errands.accept', $next))
+            ->assertSessionHas('error', 'You already have three active errands. Complete one before accepting another.');
+
+        $this->assertNull($next->fresh()->runner_id);
+
+        $runner->assignedErrands()->first()->update(['status' => ErrandStatus::Completed]);
+
+        $this->post(route('runner.errands.accept', $next))->assertSessionHas('success');
+        $this->assertSame($runner->id, $next->fresh()->runner_id);
+    }
+
+    public function test_stale_gold_level_cannot_accept_high_value_errand(): void
+    {
+        config(['trust.high_value_threshold_bdt' => 10000]);
+        $runner = User::factory()->runner('Dhaka')->trustLevel(TrustLevel::Gold)->create();
+        $errand = $this->createPostedErrand('Dhaka', [
+            'service_fee' => 500,
+            'item_cost' => 10000,
+            'priority_fee' => 0,
+        ]);
+
+        $this->actingAs($runner)->post(route('runner.errands.accept', $errand))
+            ->assertSessionHas('error', 'Only Gold runners can accept high-value errands.');
+
+        $this->assertNull($errand->fresh()->runner_id);
+        $this->assertSame(TrustLevel::Bronze, $runner->fresh()->trust_level);
+    }
+
+    public function test_threshold_itself_is_not_high_value(): void
+    {
+        config(['trust.high_value_threshold_bdt' => 10000]);
+        $runner = User::factory()->runner('Dhaka')->create();
+        $errand = $this->createPostedErrand('Dhaka', [
+            'service_fee' => 500,
+            'item_cost' => 9500,
+            'priority_fee' => 0,
+        ]);
+
+        $this->actingAs($runner)->post(route('runner.errands.accept', $errand))
+            ->assertSessionHas('success');
     }
 }

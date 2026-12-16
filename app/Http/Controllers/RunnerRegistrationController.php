@@ -10,7 +10,10 @@ use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Throwable;
 
 /**
  * F11: runner sign-up with document upload.
@@ -31,26 +34,44 @@ class RunnerRegistrationController extends Controller
      */
     public function store(RegisterRunnerRequest $request): RedirectResponse
     {
-        // NID and police clearance go to the private disk (only admins may
-        // see them). The profile photo goes to the public disk.
-        $nid = $request->file('nid_document')->store('runner-documents', 'local');
-        $police = $request->file('police_clearance')->store('runner-documents', 'local');
-        $photo = $request->file('profile_photo')->store('runner-documents', 'public');
+        // Keep identity documents private; only the profile photo is public.
+        $disks = [
+            'nid_document' => 'local',
+            'police_clearance' => 'local',
+            'profile_photo' => 'public',
+        ];
+        $paths = [];
 
-        // The password is hashed automatically by the 'hashed' cast in User.
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'phone' => $request->phone,
-            'password' => $request->password,
-            'role' => UserRole::Runner,
-            'district' => $request->district,
-            'nid_document' => $nid,
-            'police_clearance' => $police,
-            'profile_photo' => $photo,
-            'verification_status' => VerificationStatus::Pending,
-            'trust_level' => TrustLevel::Bronze,
-        ]);
+        try {
+            foreach ($disks as $field => $disk) {
+                $path = $request->file($field)->store('runner-documents', $disk);
+
+                if (! $path) {
+                    throw ValidationException::withMessages([$field => 'File could not be uploaded. Please try again.']);
+                }
+
+                $paths[$field] = $path;
+            }
+
+            $user = User::create([
+                'name' => $request->validated('name'),
+                'email' => $request->validated('email'),
+                'phone' => $request->validated('phone'),
+                'password' => $request->validated('password'),
+                'role' => UserRole::Runner,
+                'district' => $request->validated('district'),
+                ...$paths,
+                'verification_status' => VerificationStatus::Pending,
+                'trust_level' => TrustLevel::Bronze,
+            ]);
+        } catch (Throwable $exception) {
+            // A failed registration must not leave personal documents behind.
+            foreach ($paths as $field => $path) {
+                Storage::disk($disks[$field])->delete($path);
+            }
+
+            throw $exception;
+        }
 
         event(new Registered($user));
 

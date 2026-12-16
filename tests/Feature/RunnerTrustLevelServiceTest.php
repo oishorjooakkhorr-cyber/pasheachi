@@ -270,4 +270,67 @@ class RunnerTrustLevelServiceTest extends TestCase
         $this->assertSame(TrustLevel::Silver, $result);
         $this->assertSame(TrustLevel::Silver, $runner->fresh()->trust_level);
     }
+
+    public function test_runner_profile_refreshes_trust_after_review_and_dispute_changes(): void
+    {
+        config([
+            'trust.levels.silver.minimum_completed_errands' => 1,
+            'trust.levels.silver.minimum_average_rating' => 4.0,
+            'trust.levels.silver.maximum_upheld_disputes' => 0,
+            'trust.levels.gold.minimum_completed_errands' => 2,
+            'trust.levels.gold.minimum_average_rating' => 4.5,
+            'trust.levels.gold.maximum_upheld_disputes' => 0,
+        ]);
+
+        $runner = User::factory()->runner('Dhaka')->create();
+        $first = $this->createCompletedErrand($runner);
+        $second = $this->createCompletedErrand($runner);
+        $review = Review::factory()->for($first)->create(['rating' => 5]);
+
+        $this->actingAs($runner)->get(route('runner.profile'))->assertOk();
+        $this->assertSame(TrustLevel::Gold, $runner->fresh()->trust_level);
+
+        $secondReview = Review::factory()->for($second)->create(['rating' => 1]);
+        $this->actingAs($runner)->get(route('runner.profile'))->assertOk();
+        $this->assertSame(TrustLevel::Bronze, $runner->fresh()->trust_level);
+
+        $secondReview->update(['rating' => 5]);
+        $this->actingAs($runner)->get(route('runner.profile'))->assertOk();
+        $this->assertSame(TrustLevel::Gold, $runner->fresh()->trust_level);
+
+        $dispute = Dispute::factory()->for($first)->create(['status' => DisputeStatus::Open]);
+        $this->actingAs($runner)->get(route('runner.profile'))->assertOk();
+        $this->assertSame(TrustLevel::Gold, $runner->fresh()->trust_level);
+        $dispute->update(['status' => DisputeStatus::Resolved]);
+        $this->actingAs($runner)->get(route('runner.profile'))->assertOk();
+        $this->assertSame(TrustLevel::Bronze, $runner->fresh()->trust_level);
+        $dispute->update(['status' => DisputeStatus::Rejected]);
+        $this->actingAs($runner)->get(route('runner.profile'))->assertOk();
+        $this->assertSame(TrustLevel::Gold, $runner->fresh()->trust_level);
+
+        $review->delete();
+        $secondReview->delete();
+        $this->actingAs($runner)->get(route('runner.profile'))->assertOk();
+        $this->assertSame(TrustLevel::Bronze, $runner->fresh()->trust_level);
+    }
+
+    public function test_average_rating_uses_only_valid_one_to_five_reviews(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+
+        foreach ([5, 3, 0, 6] as $rating) {
+            $this->addReview($this->createCompletedErrand($runner), $rating);
+        }
+
+        $service = app(RunnerTrustLevelService::class);
+        $stats = $service->statistics($runner);
+
+        $this->assertSame(4, $stats['completedErrandsCount']);
+        $this->assertSame(4.0, $stats['averageRating']);
+
+        $other = User::factory()->runner('Dhaka')->create();
+        $this->addReview($this->createCompletedErrand($other), 6);
+
+        $this->assertNull($service->statistics($other)['averageRating']);
+    }
 }

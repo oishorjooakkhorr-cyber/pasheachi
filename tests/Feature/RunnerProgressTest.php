@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\ErrandStatus;
+use App\Enums\PaymentStatus;
 use App\Enums\TrustLevel;
 use App\Models\Errand;
 use App\Models\FamilyMember;
+use App\Models\Payment;
 use App\Models\Proof;
 use App\Models\Review;
 use App\Models\User;
@@ -17,6 +19,13 @@ use Tests\TestCase;
 class RunnerProgressTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['runner.require_held_payment_for_completion' => false]);
+    }
 
     private function createAssignedErrand(
         User $runner,
@@ -201,9 +210,8 @@ class RunnerProgressTest extends TestCase
             ErrandStatus::InProgress
         );
 
-        $errand->update([
-            'otp_code' => '482615',
-        ]);
+        $errand->update(['otp_code' => '482615']);
+        Proof::factory()->for($errand)->create();
 
         $response = $this->actingAs($runner)
             ->post(route('runner.errands.confirm', $errand), [
@@ -230,9 +238,8 @@ class RunnerProgressTest extends TestCase
             ErrandStatus::InProgress
         );
 
-        $errand->update([
-            'otp_code' => '482615',
-        ]);
+        $errand->update(['otp_code' => '482615']);
+        Proof::factory()->for($errand)->create();
 
         $response = $this->actingAs($runner)
             ->post(route('runner.errands.confirm', $errand), [
@@ -258,9 +265,8 @@ class RunnerProgressTest extends TestCase
             ErrandStatus::InProgress
         );
 
-        $errand->update([
-            'otp_code' => '482615',
-        ]);
+        $errand->update(['otp_code' => '482615']);
+        Proof::factory()->for($errand)->create();
 
         $this->actingAs($runner)
             ->post(route('runner.errands.confirm', $errand), [
@@ -284,9 +290,8 @@ class RunnerProgressTest extends TestCase
             ErrandStatus::InProgress
         );
 
-        $errand->update([
-            'otp_code' => '482615',
-        ]);
+        $errand->update(['otp_code' => '482615']);
+        Proof::factory()->for($errand)->create();
 
         $this->actingAs($runner)
             ->post(route('runner.errands.confirm', $errand), [
@@ -348,9 +353,8 @@ class RunnerProgressTest extends TestCase
             ErrandStatus::InProgress
         );
 
-        $errand->update([
-            'otp_code' => '482615',
-        ]);
+        $errand->update(['otp_code' => '482615']);
+        Proof::factory()->for($errand)->create();
 
         $response = $this->actingAs($runner)
             ->post(route('runner.errands.confirm', $errand), [
@@ -369,5 +373,132 @@ class RunnerProgressTest extends TestCase
             TrustLevel::Silver,
             $runner->fresh()->trust_level
         );
+    }
+
+    public function test_proof_is_required_before_otp_completion(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+        $errand = $this->createAssignedErrand($runner, ErrandStatus::InProgress);
+        $errand->update(['otp_code' => '482615']);
+
+        $this->actingAs($runner)->post(route('runner.errands.confirm', $errand), [
+            'otp_code' => '482615',
+        ])->assertSessionHas('error', 'Upload at least one photo or receipt before verifying the OTP.');
+
+        $this->assertSame(ErrandStatus::InProgress, $errand->fresh()->status);
+        $this->assertSame('482615', $errand->fresh()->otp_code);
+    }
+
+    public function test_correct_otp_releases_held_payment_and_credits_runner_once(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create(['balance' => 100]);
+        $errand = $this->createAssignedErrand($runner, ErrandStatus::InProgress);
+        $errand->update(['otp_code' => '482615']);
+        Proof::factory()->for($errand)->create();
+        $payment = Payment::factory()->for($errand)->create([
+            'amount_bdt' => '1200.50',
+            'commission' => '120.50',
+            'status' => PaymentStatus::Held,
+        ]);
+
+        $this->actingAs($runner)->post(route('runner.errands.confirm', $errand), [
+            'otp_code' => '111111',
+        ])->assertSessionHas('error');
+
+        $this->assertSame(PaymentStatus::Held, $payment->fresh()->status);
+        $this->assertSame('100.00', $runner->fresh()->balance);
+
+        $this->post(route('runner.errands.confirm', $errand), [
+            'otp_code' => '482615',
+        ])->assertSessionHas('success');
+
+        $this->assertSame(PaymentStatus::Released, $payment->fresh()->status);
+        $this->assertSame('1180.00', $runner->fresh()->balance);
+        $this->assertSame(ErrandStatus::Completed, $errand->fresh()->status);
+
+        $this->post(route('runner.errands.confirm', $errand), [
+            'otp_code' => '482615',
+        ])->assertSessionHas('error');
+
+        $this->assertSame('1180.00', $runner->fresh()->balance);
+    }
+
+    public function test_invalid_commission_rolls_back_otp_completion_and_payment(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create(['balance' => 100]);
+        $errand = $this->createAssignedErrand($runner, ErrandStatus::InProgress);
+        $errand->update(['otp_code' => '482615']);
+        Proof::factory()->for($errand)->create();
+        $payment = Payment::factory()->for($errand)->create([
+            'amount_bdt' => 100,
+            'commission' => 110,
+            'status' => PaymentStatus::Held,
+        ]);
+
+        $this->actingAs($runner)->post(route('runner.errands.confirm', $errand), [
+            'otp_code' => '482615',
+        ])->assertSessionHasErrors('otp_code');
+
+        $this->assertSame(ErrandStatus::InProgress, $errand->fresh()->status);
+        $this->assertSame('482615', $errand->fresh()->otp_code);
+        $this->assertSame(PaymentStatus::Held, $payment->fresh()->status);
+        $this->assertSame('100.00', $runner->fresh()->balance);
+    }
+
+    public function test_otp_is_throttled_after_five_wrong_attempts(): void
+    {
+        $runner = User::factory()->runner('Dhaka')->create();
+        $errand = $this->createAssignedErrand($runner, ErrandStatus::InProgress);
+        $errand->update(['otp_code' => '482615']);
+        Proof::factory()->for($errand)->create();
+
+        $this->actingAs($runner);
+        for ($i = 0; $i < 5; $i++) {
+            $this->post(route('runner.errands.confirm', $errand), [
+                'otp_code' => '111111',
+            ])->assertSessionHas('error', 'Invalid OTP. Ask the family member to confirm the code.');
+        }
+
+        $this->post(route('runner.errands.confirm', $errand), [
+            'otp_code' => '482615',
+        ])->assertSessionHas('error', 'Too many incorrect OTP attempts. Please try again in a minute.');
+
+        $this->assertSame(ErrandStatus::InProgress, $errand->fresh()->status);
+
+        $this->travel(61)->seconds();
+
+        $this->post(route('runner.errands.confirm', $errand), [
+            'otp_code' => '482615',
+        ])->assertSessionHas('success');
+    }
+
+    public function test_proof_cannot_be_uploaded_after_completion(): void
+    {
+        Storage::fake('public');
+        $runner = User::factory()->runner('Dhaka')->create();
+        $errand = $this->createAssignedErrand($runner, ErrandStatus::Completed);
+
+        $this->actingAs($runner)->post(route('runner.errands.proof', $errand), [
+            'proof' => UploadedFile::fake()->create('receipt.pdf', 100, 'application/pdf'),
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('proofs', 0);
+    }
+
+    public function test_strict_payment_mode_refuses_completion_without_held_payment(): void
+    {
+        config(['runner.require_held_payment_for_completion' => true]);
+        $runner = User::factory()->runner('Dhaka')->create();
+        $errand = $this->createAssignedErrand($runner, ErrandStatus::InProgress);
+        $errand->update(['otp_code' => '482615']);
+        Proof::factory()->for($errand)->create();
+
+        $this->actingAs($runner)->post(route('runner.errands.confirm', $errand), [
+            'otp_code' => '482615',
+        ])->assertSessionHasErrors('otp_code');
+
+        $this->assertSame(ErrandStatus::InProgress, $errand->fresh()->status);
+        $this->assertSame('482615', $errand->fresh()->otp_code);
+        $this->assertSame('0.00', $runner->fresh()->balance);
     }
 }
