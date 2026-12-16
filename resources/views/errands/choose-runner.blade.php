@@ -75,7 +75,7 @@
                                     </td>
                                     <td>{{ $runner->completed_count }}</td>
                                     <td class="text-end text-nowrap">
-                                        @if ($matcher->isAvailable($runner))
+                                        @if ($matcher->isAvailable($runner) && $matcher->canTake($errand, $runner))
                                             <form method="POST" action="{{ route('errands.assign-runner', $errand) }}" class="d-inline">
                                                 @csrf
                                                 <input type="hidden" name="runner_id" value="{{ $runner->id }}">
@@ -84,7 +84,11 @@
                                                 </button>
                                             </form>
                                         @else
-                                            <span class="badge text-bg-secondary">{{ __('Busy') }}</span>
+                                            @if (! $matcher->canTake($errand, $runner))
+                                                <span class="badge text-bg-warning">{{ __('Gold runners only') }}</span>
+                                            @else
+                                                <span class="badge text-bg-secondary">{{ __('Busy') }}</span>
+                                            @endif
                                         @endif
                                     </td>
                                 </tr>

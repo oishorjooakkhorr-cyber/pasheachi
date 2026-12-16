@@ -78,7 +78,24 @@ class RunnerMatcher
      */
     public function best(Errand $errand): ?User
     {
-        return $this->candidates($errand)->first(fn (User $runner) => $this->isAvailable($runner));
+        return $this->candidates($errand)
+            ->first(fn (User $runner) => $this->isAvailable($runner) && $this->canTake($errand, $runner));
+    }
+
+    /**
+     * F18's rule, applied to F4 as well: only Gold runners can take a
+     * high-value errand. The limit is config('trust.high_value_threshold_bdt');
+     * while it is not set, every runner qualifies.
+     */
+    public function canTake(Errand $errand, User $runner): bool
+    {
+        $threshold = config('trust.high_value_threshold_bdt');
+
+        if (! is_numeric($threshold)) {
+            return true;
+        }
+
+        return $errand->total_cost <= (float) $threshold || $runner->trust_level === TrustLevel::Gold;
     }
 
     /**
@@ -98,7 +115,7 @@ class RunnerMatcher
 
             $match = $this->candidates($locked)->firstWhere('id', $runner->id);
 
-            if (! $match || ! $this->isAvailable($match)) {
+            if (! $match || ! $this->isAvailable($match) || ! $this->canTake($locked, $match)) {
                 return false;
             }
 
