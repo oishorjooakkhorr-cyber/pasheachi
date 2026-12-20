@@ -73,6 +73,20 @@
                                     {{ __('Pay now') }}
                                 </a>
                             @endif
+
+                            {{-- F10: report a problem, or show how the report is going --}}
+                            @if ($errand->dispute)
+                                <span class="badge text-bg-secondary align-self-center">
+                                    {{ __('Problem report') }}: {{ $errand->dispute->status->label() }}
+                                    @if ($errand->dispute->refund_amount)
+                                        (BDT {{ number_format((float) $errand->dispute->refund_amount, 2) }} {{ __('refunded') }})
+                                    @endif
+                                </span>
+                            @elseif ($errand->status === \App\Enums\ErrandStatus::Completed && $errand->payment?->status === \App\Enums\PaymentStatus::Released)
+                                <a href="{{ route('disputes.create', $errand) }}" class="btn btn-sm btn-outline-danger">
+                                    {{ __('Report a problem') }}
+                                </a>
+                            @endif
                         </div>
 
                         @if ($errand->status->value === 'completed')
