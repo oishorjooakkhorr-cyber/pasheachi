@@ -84,6 +84,11 @@
                             {{ __('Exchange rates') }}
                         </x-nav-link>
                     </li>
+                    <li class="nav-item">
+                        <x-nav-link :href="route('admin.disputes.index')" :active="request()->routeIs('admin.disputes.*')">
+                            {{ __('Disputes') }}
+                        </x-nav-link>
+                    </li>
                 @endif
             </ul>
 

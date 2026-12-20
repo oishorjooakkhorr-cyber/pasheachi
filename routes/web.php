@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CurrencyRateController;
+use App\Http\Controllers\Admin\DisputeController as AdminDisputeController;
 use App\Http\Controllers\Admin\RunnerApprovalController;
 use App\Http\Controllers\CareHistoryController;
 use App\Http\Controllers\ClientErrandController;
+use App\Http\Controllers\DisputeController;
 use App\Http\Controllers\ErrandController;
 use App\Http\Controllers\ErrandCostController;
 use App\Http\Controllers\ErrandStatusController;
@@ -88,6 +90,12 @@ Route::middleware(['auth', 'role:client'])->group(function () {
         ->name('payments.receipt');
     Route::get('/errands/{errand}/receipt/pdf', [PaymentController::class, 'receiptPdf'])
         ->name('payments.receipt.pdf');
+
+    // F10: report a problem with a completed errand
+    Route::get('/errands/{errand}/dispute', [DisputeController::class, 'create'])
+        ->name('disputes.create');
+    Route::post('/errands/{errand}/dispute', [DisputeController::class, 'store'])
+        ->name('disputes.store');
 });
 
 Route::middleware(['auth', 'role:client'])
@@ -162,6 +170,14 @@ Route::middleware(['auth', 'role:admin'])
         Route::resource('rates', CurrencyRateController::class)
             ->only(['index', 'store', 'update', 'destroy'])
             ->parameters(['rates' => 'currencyRate']);
+
+        // F10: review disputes and refund the client
+        Route::resource('disputes', AdminDisputeController::class)
+            ->only(['index', 'show']);
+        Route::patch('disputes/{dispute}/resolve', [AdminDisputeController::class, 'resolve'])
+            ->name('disputes.resolve');
+        Route::patch('disputes/{dispute}/reject', [AdminDisputeController::class, 'reject'])
+            ->name('disputes.reject');
 
         // F19: errand category management
         Route::resource('categories', CategoryController::class)
