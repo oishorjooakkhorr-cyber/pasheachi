@@ -62,6 +62,11 @@
                         </x-nav-link>
                     </li>
                     <li class="nav-item">
+                        <x-nav-link :href="route('runner.earnings')" :active="request()->routeIs('runner.earnings')">
+                            {{ __('Earnings') }}
+                        </x-nav-link>
+                    </li>
+                    <li class="nav-item">
                         <x-nav-link :href="route('runner.profile')" :active="request()->routeIs('runner.profile')">
                             {{ __('Trust profile') }}
                         </x-nav-link>

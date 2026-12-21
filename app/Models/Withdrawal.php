@@ -33,6 +33,15 @@ class Withdrawal extends Model
     }
 
     /**
+     * Mark the payout as sent. bKash is simulated, so no real money moves.
+     */
+    public function process(): void
+    {
+        $this->status = WithdrawalStatus::Paid;
+        $this->save();
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function runner(): BelongsTo
