@@ -87,6 +87,17 @@
                                     {{ __('Report a problem') }}
                                 </a>
                             @endif
+
+                            {{-- F9: rate the runner once, or show the rating already given --}}
+                            @if ($errand->review)
+                                <span class="badge text-bg-warning align-self-center">
+                                    {{ __('You rated') }} {{ $errand->review->rating }} / 5 {{ str_repeat('★', $errand->review->rating) }}
+                                </span>
+                            @elseif ($errand->status === \App\Enums\ErrandStatus::Completed && $errand->runner_id)
+                                <a href="{{ route('reviews.create', $errand) }}" class="btn btn-sm btn-warning">
+                                    {{ __('Rate runner') }}
+                                </a>
+                            @endif
                         </div>
 
                         @if ($errand->status->value === 'completed')

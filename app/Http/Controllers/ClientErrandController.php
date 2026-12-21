@@ -13,7 +13,7 @@ class ClientErrandController extends Controller
         $client = $request->user();
 
         $errands = Errand::query()
-            ->with(['familyMember', 'category', 'payment', 'dispute'])
+            ->with(['familyMember', 'category', 'payment', 'dispute', 'review'])
             ->where('client_id', $client->id)
             ->orderByDesc('created_at')
             ->get();
