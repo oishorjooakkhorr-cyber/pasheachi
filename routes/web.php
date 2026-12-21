@@ -14,6 +14,7 @@ use App\Http\Controllers\FamilyMemberController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecurringErrandController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RunnerAssignmentController;
 use App\Http\Controllers\RunnerErrandController;
 use App\Http\Controllers\RunnerProgressController;
@@ -96,6 +97,12 @@ Route::middleware(['auth', 'role:client'])->group(function () {
         ->name('disputes.create');
     Route::post('/errands/{errand}/dispute', [DisputeController::class, 'store'])
         ->name('disputes.store');
+
+    // F9: rate and review the runner of a completed errand
+    Route::get('/errands/{errand}/review', [ReviewController::class, 'create'])
+        ->name('reviews.create');
+    Route::post('/errands/{errand}/review', [ReviewController::class, 'store'])
+        ->name('reviews.store');
 });
 
 Route::middleware(['auth', 'role:client'])
