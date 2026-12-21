@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreReviewRequest;
 use App\Models\Errand;
+use App\Models\Review;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /**
@@ -18,6 +20,8 @@ class ReviewController extends Controller
      */
     public function create(Errand $errand): View
     {
+        Gate::authorize('create', [Review::class, $errand]);
+
         $errand->load(['category', 'familyMember', 'runner']);
 
         return view('reviews.create', ['errand' => $errand]);
@@ -28,6 +32,8 @@ class ReviewController extends Controller
      */
     public function store(StoreReviewRequest $request, Errand $errand): RedirectResponse
     {
+        Gate::authorize('create', [Review::class, $errand]);
+
         $errand->review()->create($request->validated());
 
         return redirect()->route('client.errands.index')
