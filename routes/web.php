@@ -20,6 +20,7 @@ use App\Http\Controllers\RunnerErrandController;
 use App\Http\Controllers\RunnerProgressController;
 use App\Http\Controllers\RunnerRegistrationController;
 use App\Http\Controllers\RunnerTrustProfileController;
+use App\Http\Controllers\WithdrawalController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -153,6 +154,12 @@ Route::middleware(['auth', 'role:runner', 'runner.approved'])
         // F14: Confirm completion using family OTP
         Route::post('/my-errands/{errand}/confirm', [RunnerProgressController::class, 'confirmCompletion'])
             ->name('errands.confirm');
+
+        // F15: earnings and bKash withdrawal
+        Route::get('/earnings', [WithdrawalController::class, 'index'])
+            ->name('earnings');
+        Route::post('/earnings/withdraw', [WithdrawalController::class, 'store'])
+            ->name('withdraw');
 
         // F18: Runner trust profile
         Route::get('/profile', [RunnerTrustProfileController::class, 'show'])
