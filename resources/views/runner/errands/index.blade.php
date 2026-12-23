@@ -35,7 +35,7 @@
                 $requiresGold = in_array($errand->id, $highValueIds, true);
                 $blocked = ($requiresGold && ! $isGold) || $activeCount >= $activeLimit;
             @endphp
-            <article class="card shadow-sm mb-3">
+            <article class="card shadow-sm mb-3 {{ $errand->is_urgent ? 'border-danger' : '' }}">
                 <div class="card-body p-3 p-md-4">
                     <div class="d-flex align-items-start justify-content-between flex-wrap gap-2">
                         <div>
@@ -73,6 +73,12 @@
                                 <span class="text-muted small">Service fee</span>
                                 <div class="fw-semibold">৳{{ number_format((float) $errand->service_fee, 2) }}</div>
                             </div>
+                            @if ($errand->is_urgent)
+                                <div>
+                                    <span class="text-muted small">Priority fee</span>
+                                    <div class="fw-semibold text-danger">৳{{ number_format((float) $errand->priority_fee, 2) }}</div>
+                                </div>
+                            @endif
                             <div>
                                 <span class="text-muted small">Total errand value</span>
                                 <div class="fw-bold">৳{{ number_format($errand->total_cost, 2) }}</div>

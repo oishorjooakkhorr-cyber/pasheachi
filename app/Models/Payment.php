@@ -37,6 +37,50 @@ class Payment extends Model
     public const COMMISSION_RATE = 0.10;
 
     /**
+     * F16: tell the people involved about each payment event.
+     */
+    protected static function booted(): void
+    {
+        static::created(function (Payment $payment): void {
+            $errand = $payment->errand;
+
+            if ($errand === null) {
+                return;
+            }
+
+            Notification::notify($errand->client, 'payment',
+                'Your payment of BDT '.number_format((float) $payment->amount_bdt, 2)
+                ." for errand #{$errand->id} is held safely in escrow.");
+            Notification::notify($errand->runner, 'payment',
+                "The client paid for errand #{$errand->id}. The money is held in escrow.");
+        });
+
+        static::updated(function (Payment $payment): void {
+            if (! $payment->wasChanged('status')) {
+                return;
+            }
+
+            $errand = $payment->errand;
+
+            if ($errand === null) {
+                return;
+            }
+
+            if ($payment->status === PaymentStatus::Released) {
+                Notification::notify($errand->runner, 'payment',
+                    'BDT '.number_format($payment->runnerShare(), 2)." for errand #{$errand->id} was added to your balance.");
+                Notification::notify($errand->client, 'payment',
+                    "The payment for errand #{$errand->id} was released to the runner.");
+            }
+
+            if ($payment->status === PaymentStatus::Refunded) {
+                Notification::notify($errand->client, 'payment',
+                    "The payment for errand #{$errand->id} was refunded.");
+            }
+        });
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

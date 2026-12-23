@@ -50,6 +50,9 @@
                         <p>
                             <strong>Status:</strong>
                             {{ $errand->status->label() }}
+                            @if ($errand->is_urgent)
+                                <span class="badge text-bg-danger ms-1">{{ __('Emergency') }}</span>
+                            @endif
                         </p>
 
                         <div class="d-flex flex-wrap gap-2 mt-2">

@@ -31,7 +31,7 @@ class ErrandCostController extends Controller
             $errand = new Errand([
                 'service_fee' => $category->base_service_fee,
                 'item_cost' => $request->validated('item_cost') ?? 0,
-                'priority_fee' => 0,
+                'priority_fee' => $request->boolean('urgent') ? Errand::PRIORITY_FEE : 0,
             ]);
 
             $code = $request->user()->preferred_currency;

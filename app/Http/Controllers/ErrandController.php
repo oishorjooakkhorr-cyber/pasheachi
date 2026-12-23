@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\ErrandStatus;
 use App\Http\Requests\StoreErrandRequest;
 use App\Models\CurrencyRate;
+use App\Models\Errand;
 use App\Models\ErrandCategory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,13 +38,20 @@ class ErrandController extends Controller
     {
         $category = ErrandCategory::findOrFail($request->validated('errand_category_id'));
 
+        // F17: an emergency errand gets the fixed priority fee on top.
+        $urgent = $request->boolean('is_urgent');
+
         $request->user()->postedErrands()->create([
             ...$request->validated(),
             'service_fee' => $category->base_service_fee,
             'item_cost' => $request->validated('item_cost') ?? 0,
+            'is_urgent' => $urgent,
+            'priority_fee' => $urgent ? Errand::PRIORITY_FEE : 0,
             'status' => ErrandStatus::Posted,
         ]);
 
-        return redirect()->route('client.errands.index')->with('status', 'Errand posted.');
+        return redirect()->route('client.errands.index')->with('status', $urgent
+            ? 'Emergency errand posted. It will be shown first to runners.'
+            : 'Errand posted.');
     }
 }
