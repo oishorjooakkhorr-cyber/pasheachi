@@ -57,6 +57,18 @@
                                     <x-input-error :messages="$errors->get('item_cost')" />
                                 </div>
 
+                                <!-- Emergency errand (F17) -->
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" id="is_urgent" name="is_urgent" value="1" @checked(old('is_urgent'))>
+                                    <label class="form-check-label" for="is_urgent">
+                                        {{ __('Emergency errand') }}
+                                        <span class="text-body-secondary small">
+                                            ({{ __('adds a fixed priority fee of BDT :fee and shows your errand first to runners', ['fee' => number_format(\App\Models\Errand::PRIORITY_FEE)]) }})
+                                        </span>
+                                    </label>
+                                    <x-input-error :messages="$errors->get('is_urgent')" />
+                                </div>
+
                                 <!-- Full cost before posting (F3) -->
                                 <div id="cost-estimate" class="alert alert-info py-2 small" role="status">
                                     {{ __('Choose a category to see the full cost.') }}
@@ -101,6 +113,8 @@
             const category = document.getElementById('errand_category_id');
             const itemCost = document.getElementById('item_cost');
             const box = document.getElementById('cost-estimate');
+            const urgent = document.getElementById('is_urgent');
+            const priorityFee = {{ \App\Models\Errand::PRIORITY_FEE }};
 
             if (!category || !itemCost || !box) {
                 return;
@@ -120,8 +134,10 @@
 
                 const fee = parseFloat(option.dataset.fee) || 0;
                 const items = parseFloat(itemCost.value) || 0;
-                const total = fee + items;
+                const priority = urgent && urgent.checked ? priorityFee : 0;
+                const total = fee + items + priority;
                 let text = 'Service fee BDT ' + money(fee) + ' + items BDT ' + money(items)
+                    + (priority ? ' + priority fee BDT ' + money(priority) : '')
                     + ' = total BDT ' + money(total);
 
                 if (rate) {
@@ -133,6 +149,9 @@
 
             category.addEventListener('change', update);
             itemCost.addEventListener('input', update);
+            if (urgent) {
+                urgent.addEventListener('change', update);
+            }
             update();
         })();
     </script>

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CurrencyRateController;
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DisputeController as AdminDisputeController;
 use App\Http\Controllers\Admin\RunnerApprovalController;
 use App\Http\Controllers\CareHistoryController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\ErrandController;
 use App\Http\Controllers\ErrandCostController;
 use App\Http\Controllers\ErrandStatusController;
 use App\Http\Controllers\FamilyMemberController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecurringErrandController;
@@ -28,6 +30,11 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', function () {
+    // F20: admins land on their own dashboard.
+    if (request()->user()->isAdmin()) {
+        return redirect()->route('admin.dashboard');
+    }
+
     return view('dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
@@ -40,6 +47,14 @@ Route::middleware('auth')->group(function () {
 
     Route::delete('/profile', [ProfileController::class, 'destroy'])
         ->name('profile.destroy');
+
+    // F16: in-app notifications for every role
+    Route::get('/notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
+    Route::patch('/notifications/read-all', [NotificationController::class, 'readAll'])
+        ->name('notifications.read-all');
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'read'])
+        ->name('notifications.read');
 });
 
 /*
@@ -180,6 +195,10 @@ Route::middleware(['auth', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        // F20: admin dashboard
+        Route::get('dashboard', [DashboardController::class, 'index'])
+            ->name('dashboard');
+
         // F3: exchange rates
         Route::resource('rates', CurrencyRateController::class)
             ->only(['index', 'store', 'update', 'destroy'])

@@ -30,6 +30,38 @@ class Dispute extends Model
     public const REASONS = ['Wrong item', 'Task not done', 'Late arrival', 'Other'];
 
     /**
+     * F16: tell the admins about a new dispute, and the client and runner
+     * when an admin decides it.
+     */
+    protected static function booted(): void
+    {
+        static::created(function (Dispute $dispute): void {
+            User::admins()->get()->each(fn (User $admin) => Notification::notify(
+                $admin,
+                'dispute',
+                "A new dispute was opened for errand #{$dispute->errand_id}: {$dispute->reason}."
+            ));
+        });
+
+        static::updated(function (Dispute $dispute): void {
+            if (! $dispute->wasChanged('status')) {
+                return;
+            }
+
+            $errand = $dispute->errand;
+            $word = strtolower($dispute->status->label());
+
+            Notification::notify($errand?->client, 'dispute',
+                "Your report about errand #{$dispute->errand_id} was {$word}.");
+
+            if ($dispute->status === DisputeStatus::Resolved) {
+                Notification::notify($errand?->runner, 'dispute',
+                    "A dispute about errand #{$dispute->errand_id} was upheld by the admin.");
+            }
+        });
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

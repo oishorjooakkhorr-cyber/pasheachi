@@ -29,6 +29,13 @@
                                 <x-input-error :messages="$errors->get('item_cost')" />
                             </div>
 
+                            <div class="form-check mb-4">
+                                <input class="form-check-input" type="checkbox" id="urgent" name="urgent" value="1" @checked(request()->boolean('urgent'))>
+                                <label class="form-check-label" for="urgent">
+                                    {{ __('Emergency errand (adds BDT :fee priority fee)', ['fee' => number_format(\App\Models\Errand::PRIORITY_FEE)]) }}
+                                </label>
+                            </div>
+
                             <div class="d-flex justify-content-end gap-2">
                                 <a href="{{ route('errands.create') }}" class="btn btn-outline-secondary">
                                     {{ __('Post an errand') }}
